@@ -58,7 +58,10 @@ applyAtmos();
 const T_=window.__t||{}; T_.draw0=performance.now(); renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); T_.draw1=performance.now();
 document.getElementById('loader').classList.add('done');
 requestAnimationFrame(frame);
-requestAnimationFrame(()=>requestAnimationFrame(()=>flyTo(HOME_T,HOME_OFF,3200)));   // start the zoom-in once frames are flowing
+// opening zoom-in: start it now (so a shared link's own fly, which comes later, always wins), then restart its clock once
+// frames are flowing so the first slow frames on a phone don't eat it — but only if nothing else has taken over the camera
+flyTo(HOME_T,HOME_OFF,3200); const homeFly=fly;
+requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(fly===homeFly) fly.t0=performance.now(); }));
 T_.ready=performance.now(); window.__ready=true;
 window.__api={startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
   setTime:(h)=>{ live=false; timeAnim=null; simMs=istDay0(simMs)+h*3600000; atmosDirty=true; },
