@@ -54,8 +54,8 @@ function makeWater(color=0x2f7fa3){
 
 // --- areas
 const areaGeo={resid:new Geo(),park:new Geo(),wood:new Geo(),pave:new Geo(),court:new Geo(),field:new Geo(),track:new Geo(),water:new Geo(),lines:new Geo(),bank:new Geo()};
-const occ=document.createElement('canvas'), OCC=1500; occ.width=occ.height=OCC; const oc=occ.getContext('2d'); // 2 m/px occupancy
-const den=document.createElement('canvas'); den.width=den.height=OCC; const dc=den.getContext('2d');
+const occ=document.createElement('canvas'), OCC=1500; occ.width=occ.height=OCC; const oc=occ.getContext('2d',{willReadFrequently:true}); // 2 m/px occupancy
+const den=document.createElement('canvas'); den.width=den.height=OCC; const dc=den.getContext('2d',{willReadFrequently:true});
 const toPx=v=>(v+EXT)/(2*EXT)*OCC;
 oc.fillStyle='#000'; oc.fillRect(0,0,OCC,OCC); dc.fillStyle='#000'; dc.fillRect(0,0,OCC,OCC);
 function ctxPoly(ctx,rings){ ctx.beginPath(); for(const r of rings){ r.forEach((p,i)=>i?ctx.lineTo(toPx(p[0]),toPx(p[1])):ctx.moveTo(toPx(p[0]),toPx(p[1]))); ctx.closePath(); } }

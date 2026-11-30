@@ -89,12 +89,17 @@ keepTreesClear(trees,bushes);   // move trees and bushes off buildings and pavin
 }
 // ambient-occlusion / contact-shadow overlay
 {
-  const id=ac.getImageData(0,0,AON,AON), src=new Float32Array(AON*AON);
-  for(let i=0;i<src.length;i++) src[i]=id.data[i*4];
-  let b=blur(src,AON,AON,3); b=blur(b,AON,AON,3);
-  for(let i=0;i<b.length;i++){ const v=Math.min(255,b[i]*1.15); id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v; id.data[i*4+3]=255; }
-  ac.putImageData(id,0,0);
-  const t=new THREE.CanvasTexture(ao);
+  // soften the contact shadows. Fast path: the browser's own (GPU) blur. Older Safari has no canvas blur, so there the
+  // blur is done in JavaScript on a half-size copy, which is 4x less work and looks the same once blurred.
+  let aoSrc;
+  const fc=document.createElement('canvas'), fx=fc.getContext('2d');
+  if('filter' in fx){ fc.width=fc.height=AON; fx.fillStyle='#000'; fx.fillRect(0,0,AON,AON); fx.filter='blur(2.8px) brightness(1.15)'; fx.drawImage(ao,0,0); aoSrc=fc; }
+  else { const H=AON>>1; fc.width=fc.height=H; fx.fillStyle='#000'; fx.fillRect(0,0,H,H); fx.drawImage(ao,0,0,H,H);
+    const id=fx.getImageData(0,0,H,H), src=new Float32Array(H*H); for(let i=0;i<src.length;i++) src[i]=id.data[i*4];
+    let b=blur(src,H,H,2); b=blur(b,H,H,1);
+    for(let i=0;i<b.length;i++){ const v=Math.min(255,b[i]*1.15); id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v; id.data[i*4+3]=255; }
+    fx.putImageData(id,0,0); aoSrc=fc; }
+  const t=new THREE.CanvasTexture(aoSrc);
   const g=new THREE.PlaneGeometry(2*EXT,2*EXT); g.rotateX(-Math.PI/2);
   var aoMat=new THREE.MeshBasicMaterial({color:0x0e1f0c,alphaMap:t,transparent:true,opacity:0.62,depthWrite:false});
   const m=new THREE.Mesh(g,aoMat); m.position.y=0.3; m.renderOrder=12.5; scene.add(m);
