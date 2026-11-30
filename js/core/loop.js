@@ -55,11 +55,11 @@ renderer.shadowMap.autoUpdate=false;
 applyAtmos();
 // draw the first picture while the loading screen is still up: this compiles every shader now, so the first real frame
 // isn't a multi-second freeze (on phones that freeze used to swallow the opening zoom-in)
-__t.draw0=performance.now(); renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); __t.draw1=performance.now();
+const T_=window.__t||{}; T_.draw0=performance.now(); renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); T_.draw1=performance.now();
 document.getElementById('loader').classList.add('done');
 requestAnimationFrame(frame);
 requestAnimationFrame(()=>requestAnimationFrame(()=>flyTo(HOME_T,HOME_OFF,3200)));   // start the zoom-in once frames are flowing
-__t.ready=performance.now(); window.__ready=true;
+T_.ready=performance.now(); window.__ready=true;
 window.__api={startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
   setTime:(h)=>{ live=false; timeAnim=null; simMs=istDay0(simMs)+h*3600000; atmosDirty=true; },
   setWeather:(w)=>{ weather=w; Object.assign(wxCur,{...WX[w],gc:C(WX[w].gc),cc:C(WX[w].cc)}); atmosDirty=true; },

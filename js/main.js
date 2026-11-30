@@ -9,7 +9,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 window.__t={main:performance.now()};   // load timings, for checking speed (open the console and type __t)
-const fail=e=>{ console.error(e); const m=document.getElementById('lmsg'); if(m) m.textContent='Something went wrong while loading. Please refresh.'; };
+// If loading fails, try once more with a fresh copy of the page. Right after an update, a phone can briefly hold the old
+// page together with some new files (GitHub keeps copies for up to 10 minutes); a fresh copy fixes that mix.
+const fail=e=>{ console.error(e); const m=document.getElementById('lmsg');
+  let tried=false; try{ tried=sessionStorage.getItem('iitk3d.retry')==='1'; sessionStorage.setItem('iitk3d.retry','1'); }catch(_){ tried=true; }
+  if(!tried){ if(m) m.textContent='Updating to the latest version…'; const u=new URL(location.href); u.searchParams.set('r',Date.now().toString(36)); location.replace(u); return; }
+  if(m) m.textContent='Something went wrong while loading. Please refresh.'; };
 const get=(url,json)=>fetch(url,{credentials:'same-origin'}).then(r=>{ if(!r.ok) throw new Error(url+' '+r.status); return json?r.json():r.text(); });
 const files=[...document.querySelectorAll('link[data-part]')].map(l=>l.getAttribute('href'));
 let CAMPUS,STYLES,codes;
@@ -18,4 +23,4 @@ __t.fetched=performance.now();
 const src=files.map((f,i)=>'// ===== '+f.replace(/\?.*/,'')+' =====\n__t['+JSON.stringify(f.replace(/\?.*/,''))+']=performance.now();\n'+codes[i]).join('\n');
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 const app=new AsyncFunction('THREE','MapControls','EffectComposer','RenderPass','UnrealBloomPass','OutputPass','CAMPUS','STYLES',"'use strict';\n"+src+'\n//# sourceURL=iitk3d-app.js');
-app(THREE,MapControls,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,CAMPUS,STYLES).catch(fail);
+app(THREE,MapControls,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,CAMPUS,STYLES).then(()=>{ try{ sessionStorage.removeItem('iitk3d.retry'); const u=new URL(location.href); if(u.searchParams.has('r')){ u.searchParams.delete('r'); history.replaceState(null,'',u); } }catch(_){} }).catch(fail);
