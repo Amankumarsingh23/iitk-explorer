@@ -52,5 +52,4 @@ body.starting #mini,body.starting #dock,body.starting #hint{display:none}
 #goMap{background:rgba(255,255,255,.16);color:#fff} #goMap:hover{background:rgba(255,255,255,.26)}
 #start ul{list-style:none;margin:26px 0;padding:0;display:flex;flex-wrap:wrap;gap:12px 20px;font:400 14px Outfit,sans-serif}
 #start li kbd{margin-right:4px}
-#start small{font:400 12.5px/1.5 Outfit,sans-serif;color:#cfd9d0}
 @media (max-width:720px){ #quest{left:12px;top:12px} #found b{font-size:28px} }
