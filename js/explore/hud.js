@@ -2,10 +2,10 @@
 /* ================= EXPLORER · SCREEN ================= */
 // --- mouse look: click once and the mouse turns your head; Esc gives the mouse back
 const locked=()=>document.pointerLockElement===canvas;
-function grabMouse(){ if(isTouch||!wk.on||locked()||!canvas.requestPointerLock) return; try{ const p=canvas.requestPointerLock(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+function grabMouse(){ if(isTouch||!wk.on||you.intro||places.isOpen()||locked()||!canvas.requestPointerLock) return; try{ const p=canvas.requestPointerLock(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
 document.addEventListener('mousemove',e=>{ if(!wk.on||!locked()||wk.trans) return; if(Math.abs(e.movementX)>250||Math.abs(e.movementY)>250) return;   // ignore the odd jump some browsers report
   wk.yaw-=e.movementX*.0021; wk.pitch=THREE.MathUtils.clamp(wk.pitch-e.movementY*.0021,-1.35,1.25); });
-document.addEventListener('pointerlockchange',()=>{ document.body.classList.toggle('looking',locked()); wk.look=null; if(wk.on&&!locked()) showHint('Click to look around · Esc to leave walk mode',5000); });
+document.addEventListener('pointerlockchange',()=>{ document.body.classList.toggle('looking',locked()); wk.look=null; if(wk.on&&!locked()&&!you.intro&&!places.isOpen()) showHint('Click to carry on · Tab for the map',5000); });
 canvas.addEventListener('click',grabMouse);
 
 const mini=(()=>{ const box=document.getElementById('mini'), cv=box.querySelector('canvas'), nm=box.querySelector('b'), g=cv.getContext('2d'), K=Math.min(2,devicePixelRatio||1), SZ=168; cv.width=cv.height=SZ*K;
@@ -25,6 +25,9 @@ const mini=(()=>{ const box=document.getElementById('mini'), cv=box.querySelecto
       g.translate(H,H); g.rotate(yaw); g.scale(s/PX,s/PX); g.drawImage(tile,(tx-x-TILE/2)*PX,(tz-z-TILE/2)*PX); g.restore();
       g.setTransform(K,0,0,K,H,H); g.fillStyle='rgba(15,107,92,.20)'; g.beginPath(); g.moveTo(0,0); g.arc(0,0,46,-Math.PI/2-.55,-Math.PI/2+.55); g.fill();
       g.fillStyle='#0f6b5c'; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.moveTo(0,-9); g.lineTo(6.5,7); g.lineTo(0,3.5); g.lineTo(-6.5,7); g.closePath(); g.stroke(); g.fill();
+      // your cycle and the next place, kept on the rim when they are further away
+      const dot=(px,pz,col,r)=>{ const dx=(px-x)/R*SZ/2, dz=(pz-z)/R*SZ/2, c=Math.cos(yaw), q=Math.sin(yaw); let a=dx*c-dz*q, b=dx*q+dz*c; const l=Math.hypot(a,b), m=SZ/2-9; if(l>m){ a*=m/l; b*=m/l; } g.fillStyle=col; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.arc(a,b,r,0,7); g.fill(); g.stroke(); };
+      if(places.aim) dot(places.aim.x,places.aim.z,'#e9a21b',6); if(you.bike&&!you.ride) dot(you.bike.x,you.bike.z,'#b3161f',4.5);
       const nx=Math.sin(yaw), nz=Math.cos(yaw), q=SZ/2-13; g.translate(nx*q,-nz*q); g.fillStyle='#fff'; g.beginPath(); g.arc(0,0,9,0,7); g.fill(); g.fillStyle='#c0392b'; g.font='700 11px Outfit,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('N',0,.5);
       if(now-(this.n||0)>600){ this.n=now; const [a,b]=nearName(x,z); nm.textContent=a||b||'IIT Kanpur'; nm.nextElementSibling.textContent=a&&b&&a!==b?b:''; } last=now; } };
 })();

@@ -9,6 +9,10 @@ function setLite(lv,quiet){ if(lv<=liteLvl) return; liteLvl=lv;
   bloom.strength=0; atmosDirty=true; dirty=true; perf.n=perf.slow=0;
   try{ sessionStorage.setItem('iitk3d.lite',String(lv)); }catch(e){}   // only for this visit: the next visit measures again
   if(!quiet) showHint('Switched to lite mode for smoother movement',3500); }
+// exploring: if the last two seconds were not smooth, draw slightly fewer pixels; go back up when there is room
+const sharp={k:1,n:0,t:0,good:0}; function setSharp(k){ sharp.k=k; renderer.setPixelRatio(DPR*k); composer.setPixelRatio(DPR*k); }
+function keepSmooth(now){ if(liteLvl) return; if(!wk.on){ if(sharp.k<1) setSharp(1); sharp.t=0; return; } if(!sharp.t){ sharp.t=now; sharp.n=0; return; } sharp.n++; const s=(now-sharp.t)/1000; if(s<2) return; const f=sharp.n/s; sharp.t=now; sharp.n=0; if(s>3) return;
+  if(f<50&&sharp.k>.76){ setSharp(Math.max(.75,sharp.k-.125)); sharp.good=0; } else if(f>57.5&&sharp.k<1){ if(++sharp.good>=6){ sharp.good=0; setSharp(Math.min(1,sharp.k+.125)); } } else sharp.good=0; }
 function watchPerf(now,gap){ if(liteLvl>=2||now<perf.t0||document.hidden||gap>10000) return;
   if(!perf.n) perf.w0=now; perf.n++; if(gap>55) perf.slow++;
   if(perf.n>=90||(now-perf.w0>6000&&perf.n>=8)){ if(perf.slow/perf.n>0.6) setLite(liteLvl+1); perf.n=perf.slow=0; } }
@@ -17,7 +21,7 @@ function frame(now){
   requestAnimationFrame(frame);
   if(now-lastRender<FRAME_MS && !dirty) return;
   if(lastRender) watchPerf(now,now-lastRender);
-  const dt=Math.min(0.1,(now-last)/1000); last=now; const t=now/1000; TIME.value=t;
+  keepSmooth(now); const dt=Math.min(0.1,(now-last)/1000); last=now; const t=now/1000; TIME.value=t;
   if(timeAnim){ const k=Math.min(1,(now-timeAnim.t0)/timeAnim.dur); simMs=timeAnim.from+(timeAnim.to-timeAnim.from)*ease(k); atmosDirty=true;
     if(k>=1){ if(timeAnim.goLive){ live=true; simMs=Date.now(); } timeAnim=null; } }
   else if(live && now-liveT>20000){ simMs=Date.now(); liveT=now; atmosDirty=true; }
@@ -33,6 +37,7 @@ function frame(now){
     controls.update(); if(controls.autoRotate) dirty=true;
     clampTarget();
   }
+  crowd.step(dt,you);
   if(wk.on){ const cx=camera.position.x, cz=camera.position.z; if(nature.step(wk.x,wk.z)) shadowDirty=true;
     if(Math.hypot(cx-shAt.x,cz-shAt.z)>12) shadowDirty=true; if(shadowDirty) shAt.set(cx,0,cz); mini.step(now,wk.x,wk.z,wk.yaw); }
   else if(dirty) shadowDirty=true;
@@ -50,7 +55,7 @@ function frame(now){
   if(!wk.on){ const nn=Math.min(60,Math.max(3,camera.position.distanceTo(controls.target)*0.03)); if(Math.abs(nn-camera.near)>0.25){ camera.near=nn; camera.updateProjectionMatrix(); } }
   sky.position.copy(camera.position); refreshEnv(now);
   if(bloom.strength>(wk.on?0.15:0.01)) composer.render(); else renderer.render(scene,camera);
-  updateLabels(); stepNav(now); stepPins();
+  if(!wk.on) updateLabels(); stepNav(now); stepPins();
   dirty=false; lastRender=now;
 }
 renderer.shadowMap.autoUpdate=false;
@@ -62,10 +67,10 @@ document.getElementById('loader').classList.add('done');
 requestAnimationFrame(frame);
 // opening zoom-in: start it now (so a shared link's own fly, which comes later, always wins), then restart its clock once
 // frames are flowing so the first slow frames on a phone don't eat it — but only if nothing else has taken over the camera
-flyTo(HOME_T,HOME_OFF,3200); const homeFly=fly;
+flyTo(HOME_T,HOME_OFF,3200); const homeFly=fly; startScreen();
 requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(fly===homeFly) fly.t0=performance.now(); }));
 T_.ready=performance.now(); window.__ready=true;
-window.__api={sound,AIR,solid,nature,surfAt,shAt,EX,startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
+window.__api={sharp,crowd,you,places,useBike,sound,AIR,solid,nature,surfAt,shAt,EX,startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
   setTime:(h)=>{ live=false; timeAnim=null; simMs=istDay0(simMs)+h*3600000; atmosDirty=true; },
   setWeather:(w)=>{ weather=w; Object.assign(wxCur,{...WX[w],gc:C(WX[w].gc),cc:C(WX[w].cc)}); atmosDirty=true; },
   setSeason:(s)=>{ seasonMode=s; const S=SEASONS[curSeason()]; SEA.grassMul.value.set(...S.gm); SEA.leafMul.value.set(...S.lm); SEA.dry.value=S.dry; SEA.turn.value=S.turn; SEA.bloom.value=S.bloom; SEA.turnA.value.set(S.ta); SEA.turnB.value.set(S.tb); atmosDirty=true; },

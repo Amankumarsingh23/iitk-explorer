@@ -3,7 +3,7 @@
 for(const rings of solarAreas) gridInPoly(rings,5.2,5.5,3,(x,z,ang)=>panels.push([x,z,1.3,ang,5,2.6]));
 // parked cars
 const CARCOL=['#d64545','#f1f1ef','#2b2d33','#3d6fd6','#c9ccd1','#e0a32f','#1f7a6a','#9aa3ad','#f1f1ef','#7a1f2b'].map(C);
-for(const rings of parkingAreas) gridInPoly(rings,2.9,5.6,2,(x,z,ang,i,j)=>{ if(j%3===2||R()>0.68) return; cars.push([x,z,ang+(R()<0.5?0:Math.PI),CARCOL[(R()*CARCOL.length)|0]]); });
+for(const rings of parkingAreas) gridInPoly(rings,2.9,5.6,2,(x,z,ang,i,j)=>{ if(j%3===2||R()>0.68) return; cars.push([x,z,ang+Math.PI/2+(R()<0.5?0:Math.PI),CARCOL[(R()*CARCOL.length)|0]]); });
 {
   const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(0,0,0,'YXZ'), S=new THREE.Vector3(), P=new THREE.Vector3();
   if(panels.length){
@@ -16,10 +16,9 @@ for(const rings of parkingAreas) gridInPoly(rings,2.9,5.6,2,(x,z,ang,i,j)=>{ if(
     pm.castShadow=true; pm.receiveShadow=true; pm.computeBoundingSphere(); scene.add(pm);
   }
   if(cars.length){
-    const bodyG=new THREE.BoxGeometry(1.8,0.8,4.2); bodyG.translate(0,0.6,0);
-    const cabG=new THREE.BoxGeometry(1.55,0.6,2.2); cabG.translate(0,1.3,-0.25);
+    const [bodyG,cabG]=carShapes();
     const body=new THREE.InstancedMesh(bodyG,new THREE.MeshLambertMaterial(),cars.length);
-    const cab=new THREE.InstancedMesh(cabG,new THREE.MeshLambertMaterial({color:0x34404c}),cars.length);
+    const cab=new THREE.InstancedMesh(cabG,new THREE.MeshLambertMaterial({vertexColors:true}),cars.length);
     cars.forEach((c,i)=>{ E.set(0,-c[2]+Math.PI/2,0); Q.setFromEuler(E); P.set(c[0],0,c[1]); S.set(1,1,1); M.compose(P,Q,S); body.setMatrixAt(i,M); cab.setMatrixAt(i,M); body.setColorAt(i,c[3]); });
     body.castShadow=cab.castShadow=true; body.computeBoundingSphere(); cab.computeBoundingSphere(); scene.add(body,cab);
   }

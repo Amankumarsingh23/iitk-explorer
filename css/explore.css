@@ -13,3 +13,44 @@ body.walking .lbl{backdrop-filter:none;-webkit-backdrop-filter:none}
 @media (max-width:720px){ #mini{width:116px;right:12px;top:12px} #mini canvas{width:116px;height:116px} }
 #soundPill{display:none}
 body.walking #soundPill{display:flex}
+body.walking #labels{display:none}
+body.walking #cross{display:none}
+body.walking #dock .pill:has(#bLabels){display:none}
+kbd{display:inline-block;min-width:24px;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.94);color:#1d2a24;font:600 12px/1.2 Outfit,sans-serif;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+#quest{position:fixed;z-index:5;left:22px;top:20px;display:none;align-items:center;gap:12px;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7);pointer-events:none}
+#quest i{width:38px;height:38px;border-radius:50%;background:#e9a21b;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+#quest i svg{width:22px;height:22px}
+#quest b{display:block;font:600 17px/1.2 Outfit,sans-serif}
+#quest small{font:500 13px/1.3 Outfit,sans-serif}
+body.walking:not(.starting) #quest{display:flex}
+#found{position:fixed;z-index:6;left:50%;top:16%;transform:translate(-50%,-14px);color:#fff;text-align:center;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+#found.on{opacity:1;transform:translate(-50%,0)}
+#found b{display:block;font:700 40px/1.1 "Josefin Sans",sans-serif}
+#found small{display:block;margin-bottom:8px;font:600 14px Outfit,sans-serif;color:#ffd57e}
+#prompt{position:fixed;z-index:5;left:50%;bottom:22%;transform:translateX(-50%);color:#fff;font:500 15px Outfit,sans-serif;text-shadow:0 1px 5px rgba(0,0,0,.8);opacity:0;transition:opacity .2s;pointer-events:none;white-space:pre}
+body.walking:not(.starting) #prompt.on{opacity:1}
+#places{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 32px));max-height:76vh;display:none;flex-direction:column;border-radius:18px;background:#fbfaf6;color:#1d2a24;box-shadow:0 20px 70px rgba(0,0,0,.45);overflow:hidden}
+#places.on{display:flex}
+#places header{display:flex;align-items:baseline;gap:12px;padding:18px 20px 12px}
+#places header b{font:700 24px/1 "Josefin Sans",sans-serif}
+#places .n{font:500 14px Outfit,sans-serif;color:#55645c}
+#places .x{margin-left:auto;border:0;background:none;font-size:26px;line-height:1;color:#55645c;cursor:pointer}
+#places>div{overflow:auto;padding:0 12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 8px}
+#places>div button{display:flex;justify-content:space-between;gap:10px;border:0;background:none;text-align:left;padding:9px 10px;border-radius:9px;font:500 14px/1.3 Outfit,sans-serif;color:inherit;cursor:pointer}
+#places>div button:hover,#places>div button:focus-visible{background:#ece9df}
+#places>div button.ok{color:#0f6b5c}
+#places>div button.goal{background:#fbe7bb}
+#places em{font-style:normal;color:#6b776f;white-space:nowrap}
+#start{position:fixed;inset:0;z-index:9;display:none;align-items:center;background:linear-gradient(90deg,rgba(10,20,16,.78),rgba(10,20,16,.42) 42%,transparent 72%);color:#fff}
+body.starting #start{display:flex}
+body.starting #mini,body.starting #dock,body.starting #hint{display:none}
+#start>div{padding:0 6vw;max-width:640px}
+#start h1{margin:0;font:700 clamp(44px,6vw,76px)/1 "Josefin Sans",sans-serif}
+#start p{margin:14px 0 28px;font:400 19px/1.45 Outfit,sans-serif;color:#eef3ec}
+#start button{border:0;border-radius:12px;padding:14px 26px;margin:0 12px 10px 0;font:600 17px Outfit,sans-serif;cursor:pointer}
+#goPlay{background:#e9a21b;color:#211703} #goPlay:hover{background:#f6b638}
+#goMap{background:rgba(255,255,255,.16);color:#fff} #goMap:hover{background:rgba(255,255,255,.26)}
+#start ul{list-style:none;margin:26px 0;padding:0;display:flex;flex-wrap:wrap;gap:12px 20px;font:400 14px Outfit,sans-serif}
+#start li kbd{margin-right:4px}
+#start small{font:400 12.5px/1.5 Outfit,sans-serif;color:#cfd9d0}
+@media (max-width:720px){ #quest{left:12px;top:12px} #found b{font-size:28px} }

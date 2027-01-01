@@ -31,13 +31,18 @@ const sound=(()=>{ let A=null, out, bus={}, noise, muted=false, birdT=0, feet=0,
     const hit=(type,f,q,len,g0,del=0)=>{ const s=A.createBufferSource(), b=A.createBiquadFilter(), g=A.createGain(); s.buffer=noise; b.type=type; b.frequency.value=f*r(.88,1.12); b.Q.value=q; g.gain.setValueAtTime(0,t+del); g.gain.linearRampToValueAtTime(g0*v,t+del+.006); g.gain.exponentialRampToValueAtTime(.0005,t+del+len); s.connect(b).connect(g).connect(p); s.start(t+del,r(0,4)); s.stop(t+del+len+.02); };
     if(hard){ hit('lowpass',230,.8,.10,2.4); hit('bandpass',1500,.9,.05,.55); hit('bandpass',2600,.6,.08,.20,.05); }
     else { hit('lowpass',170,.7,.11,1.7); hit('bandpass',2300,.5,.15,.30,.01); hit('bandpass',4200,.6,.12,.20,.05); } }
-  const api={ footstep, get on(){ return !!A&&!muted; },
+  const ping=(f,v,len,del=0)=>{ const t=A.currentTime+del, o=A.createOscillator(), g=A.createGain(); o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.004); g.gain.exponentialRampToValueAtTime(.0004,t+len); o.connect(g).connect(out); o.start(t); o.stop(t+len+.02); };
+  const puff=(f,q,v,len)=>{ const t=A.currentTime, s=A.createBufferSource(), b=A.createBiquadFilter(), g=A.createGain(); s.buffer=noise; b.type='bandpass'; b.frequency.value=f; b.Q.value=q; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0004,t+len); s.connect(b).connect(g).connect(out); s.start(t,r(0,4)); s.stop(t+len+.02); };
+  const api={ footstep, rush:0,
+    bell(){ if(!api.on) return; for(let i=0;i<7;i++){ ping(2380,.10*(1-i*.08),.5,i*.055); ping(3890,.05,.35,i*.055); } },      // tring-tring
+    tick(v=.1){ if(api.on) puff(3200,3,v*1.6,.018); }, bump(){ if(api.on) puff(160,1,1.3,.16); },
+    chime(){ if(!api.on) return; [523,659,784,1047].forEach((f,i)=>ping(f,.10,1.1,i*.11)); }, get on(){ return !!A&&!muted; },
     start(){ try{ if(!A) build(); clearTimeout(rs); A.resume().catch(()=>{}); out.gain.cancelScheduledValues(A.currentTime); out.gain.setTargetAtTime(muted?0:.9,A.currentTime,.6); birdT=performance.now()+1200; }catch(e){ console.warn('sound is off:',e); A=null; } },
     stop(){ if(!A) return; out.gain.cancelScheduledValues(A.currentTime); out.gain.setTargetAtTime(0,A.currentTime,.25); clearTimeout(rs); rs=setTimeout(()=>A.suspend(),1500); },
     toggle(){ muted=!muted; try{ localStorage.setItem('iitk3d.mute',muted?'1':'0'); }catch(e){} if(wk.on) api.start(); ui(); showHint(muted?'Sound off · M to turn on':'Sound on · M to turn off',2500); },
     step(now){ if(!A||muted||A.state!=='running') return; const t=now/1000, rain=wxCur.rain, gust=.35+.65*S(vnoise(t*.13,3.7)*.7+vnoise(t*.5,9.1)*.3,.25,.8), w=(windU.value*.75)*gust; windU.now=gust;
       if(now-(api.q||0)<200) return; api.q=now; let near=0; for(const tr of nature.near(wk.x,wk.z,22)) near+=1/(4+Math.hypot(tr.x-wk.x,tr.z-wk.z)); near=Math.min(1,near*1.3);
-      const calm=1-S(wxCur.haze,.6,.95)*(1-rain)*.6; set('windL',.62*w*calm); set('windR',.54*w*calm*(.7+.6*vnoise(t*.2,40))); set('leafL',.11*w*near*calm); set('leafR',.095*w*near*calm); set('rainL',.15*rain); set('rainR',.13*rain);
+      const calm=1-S(wxCur.haze,.6,.95)*(1-rain)*.6; set('windL',.62*w*calm+.50*api.rush*api.rush); set('windR',.54*w*calm*(.7+.6*vnoise(t*.2,40))+.50*api.rush*api.rush); set('leafL',.11*w*near*calm); set('leafR',.095*w*near*calm); set('rainL',.15*rain); set('rainR',.13*rain);
       const cr=nightN*(1-rain*.9)*(curSeason()==='winter'?.7:1); for(let i=0;i<3;i++) set('cricket'+i,cr*[.075,.060,.048][i]); birds(now); },
     // for tests
     debug:{ get ctx(){ return A; }, get out(){ return out; }, sing:k=>sing(k), kinds:Object.keys(BIRD) } };

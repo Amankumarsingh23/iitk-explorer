@@ -37,6 +37,8 @@ const nature=(()=>{
     {crown:crown(ringLumps(5,1.9,4.1,1.75,1.45,[[0,5.7,0,2.0,1.65],[0,4.2,0,1.9,1.6]]),K(330),1.25),wood:wood(4.6,.24,.13,br(6,2.0,3.4,2.1,1.6)),cap:420},
     {crown:crown(Array.from({length:9},(_,i)=>[f(-.12,.12),1.6+i*1.1,f(-.12,.12),1.25*(1-i/13)+.15,.95]),K(300),.95),wood:wood(9.5,.17,.04,[]),cap:260},
     {crown:crown(ringLumps(4,1.25,3.5,1.3,1.2,[[0,4.6,0,1.45,1.35]]),K(210),1.1),wood:wood(3.6,.17,.09,br(5,1.6,2.6,1.3,1.2)),cap:420}];
+  // the same trees with a third of the leaves, each bigger, for 45 m and beyond
+  const LITE_R=45, lite=[crown(ringLumps(5,1.9,4.1,1.75,1.45,[[0,5.7,0,2.0,1.65],[0,4.2,0,1.9,1.6]]),K(105),2.05),crown(Array.from({length:9},(_,i)=>[f(-.12,.12),1.6+i*1.1,f(-.12,.12),1.25*(1-i/13)+.15,.95]),K(95),1.6),crown(ringLumps(4,1.25,3.5,1.3,1.2,[[0,4.6,0,1.45,1.35]]),K(70),1.8)];
   const bushG=crown([[0,.15,0,.85,.75],[.45,-.05,.2,.6,.6],[-.4,0,-.25,.6,.6]],K(70),.62);
   const leaf=treeKit.leafTint(new THREE.MeshLambertMaterial({map:leafTex,alphaTest:.42,side:THREE.DoubleSide,vertexColors:true}));
   { const prev=leaf.onBeforeCompile; leaf.onBeforeCompile=(sh,r)=>{ prev(sh,r); sh.uniforms.uTime=TIME; sh.uniforms.uWind=windU;
@@ -50,11 +52,15 @@ const nature=(()=>{
       // leaves are lit by the shape of the whole crown, and let some light through
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(vNormal);')
         .replace('#include <opaque_fragment>','outgoingLight=outgoingLight*1.55+diffuseColor.rgb*(.035+.10*uDay);\n#include <opaque_fragment>');
-      sh.uniforms.uDay=skyU.sunVis; sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader; };
+      sh.uniforms.uDay=skyU.sunVis; sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','if(vFogDepth<4.6&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>vFogDepth/4.6) discard;\n#include <color_fragment>'); sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader; };
     leaf.customProgramCacheKey=()=>'ex-leaf'; }
   const bark=new THREE.MeshLambertMaterial({color:0x5b4636});
   const inst=(g,m,n)=>{ const o=new THREE.InstancedMesh(g,m,n); o.count=0; o.castShadow=o.receiveShadow=true; o.frustumCulled=false; o.visible=false; scene.add(o); return o; };
   for(const k of kinds){ k.a=inst(k.crown,leaf,k.cap); k.b=inst(k.wood,bark,k.cap); k.a.setColorAt(0,C('#fff')); }
+  kinds.forEach((k,i)=>{ k.c=inst(lite[i],leaf,k.cap); k.c.setColorAt(0,C('#fff')); });
+  // simple trees further out: only those within FAR_R are drawn while you are on the ground
+  const FAR_R=700, simple=[...new Set(treeKit.trees.map(t=>t.mesh))], far=simple.map(m=>{ const o=inst(m.geometry,m.material,7000); o.setColorAt(0,C('#fff')); o.receiveShadow=true; return o; }), farT=inst(treeKit.trunks.geometry,treeKit.trunks.material,12000);
+  for(const m of [...far,farT]) m.castShadow=false;
   const bushM=inst(bushG,leaf,700); bushM.setColorAt(0,C('#fff'));
   // --- find things near the walker quickly: 50 m squares
   const gridOf=list=>{ const g=new Map(); list.forEach((t,i)=>{ const k=Math.floor(t.x/50)*1000+Math.floor(t.z/50); (g.get(k)||g.set(k,[]).get(k)).push(i); }); return g; };
@@ -87,19 +93,20 @@ const nature=(()=>{
       A[o]=c;A[o+1]=0;A[o+2]=-d;A[o+3]=0; A[o+4]=0;A[o+5]=s;A[o+6]=0;A[o+7]=0; A[o+8]=d;A[o+9]=0;A[o+10]=c;A[o+11]=0; A[o+12]=px;A[o+13]=.01;A[o+14]=pz;A[o+15]=1;
       col.copy(g1).lerp(g2,h2); if(h>.86) col.lerp(g3,.7); D[n*3]=col.r;D[n*3+1]=col.g;D[n*3+2]=col.b; n++; }
     grass.count=n; grass.instanceMatrix.needsUpdate=grass.instanceColor.needsUpdate=true; }
-  const all=[...kinds.flatMap(k=>[k.a,k.b]),bushM,grass]; let tx=1e9,tz=1e9,gx=1e9,gz=1e9;
+  const all=[...kinds.flatMap(k=>[k.a,k.b,k.c]),bushM,grass,...far,farT]; let tx=1e9,tz=1e9,gx=1e9,gz=1e9;
   const restore=touched=>{ for(const [m,i,s] of hidden){ m.setMatrixAt(i,s); touched.add(m); } hidden=[]; };
   return {
     step(x,z){ let moved=false;
       gAt.value.set(x,z);
       if(Math.hypot(x-gx,z-gz)>5){ gx=x; gz=z; fillGrass(x,z); }
-      if(Math.hypot(x-tx,z-tz)>14){ tx=x; tz=z; moved=true; const touched=new Set(); restore(touched); for(const k of kinds) k.a.count=k.b.count=0; bushM.count=0;
-        for(const [,t] of near(T,tg,x,z,NEAR_R)){ const k=kinds[t.type], n=k.a.count; if(n>=k.cap) continue; E.set(0,hash2(t.x*9,t.z*9)*6.28,0); Q.setFromEuler(E); P.set(t.x,0,t.z); S.setScalar(t.s); M.compose(P,Q,S);
-          k.a.setMatrixAt(n,M); k.b.setMatrixAt(n,M); k.a.setColorAt(n,t.col); k.a.count=k.b.count=n+1; hide(t.mesh,t.i,touched); hide(treeKit.trunks,t.ti,touched); }
+      if(Math.hypot(x-tx,z-tz)>14){ tx=x; tz=z; moved=true; const touched=new Set(); restore(touched); for(const k of kinds) k.a.count=k.b.count=k.c.count=0; bushM.count=0; for(const m of simple) m.visible=false; treeKit.trunks.visible=false; far.forEach(m=>m.count=0); farT.count=0;
+        for(const [d,t] of near(T,tg,x,z,FAR_R)){ const k=kinds[t.type], n=k.b.count;
+          if(d>NEAR_R||n>=k.cap){ const m=far[simple.indexOf(t.mesh)], i=m.count; if(i<7000){ m.instanceMatrix.array.set(t.mesh.instanceMatrix.array.subarray(t.i*16,t.i*16+16),i*16); m.setColorAt(i,t.col); m.count=i+1; } const j=farT.count; if(j<12000){ farT.instanceMatrix.array.set(treeKit.trunks.instanceMatrix.array.subarray(t.ti*16,t.ti*16+16),j*16); farT.count=j+1; } continue; } E.set(0,hash2(t.x*9,t.z*9)*6.28,0); Q.setFromEuler(E); P.set(t.x,0,t.z); S.setScalar(t.s); M.compose(P,Q,S);
+          const q=d<LITE_R?k.a:k.c, i=q.count; q.setMatrixAt(i,M); q.setColorAt(i,t.col); q.count=i+1; k.b.setMatrixAt(n,M); k.b.count=n+1; }
         for(const [,b] of near(B,bg,x,z,NEAR_R*.6)){ const n=bushM.count; if(n>=700) break; E.set(0,hash2(b.x*9,b.z*9)*6.28,0); Q.setFromEuler(E); P.set(b.x,b.y,b.z); S.setScalar(b.s*1.3); M.compose(P,Q,S); bushM.setMatrixAt(n,M); bushM.setColorAt(n,b.col); bushM.count=n+1; hide(treeKit.bushMesh,b.i,touched); }
         for(const m of [...touched,...all]){ m.instanceMatrix.needsUpdate=true; if(m.instanceColor&&all.includes(m)) m.instanceColor.needsUpdate=true; } }
       for(const m of all) m.visible=m.count>0;
       return moved; },
-    off(){ const t=new Set(); restore(t); for(const m of t) m.instanceMatrix.needsUpdate=true; for(const m of all) m.visible=false; tx=gx=1e9; },
-    near:(x,z,r)=>near(T,tg,x,z,r).map(q=>q[1]), stats:()=>({trees:kinds.map(k=>k.a.count),bushes:bushM.count,grass:grass.count}) };
+    off(){ const t=new Set(); restore(t); for(const m of t) m.instanceMatrix.needsUpdate=true; for(const m of all) m.visible=false; for(const m of simple) m.visible=true; treeKit.trunks.visible=true; tx=gx=1e9; },
+    near:(x,z,r)=>near(T,tg,x,z,r).map(q=>q[1]), stats:()=>({trees:kinds.map(k=>k.a.count),mid:kinds.map(k=>k.c.count),far:far.map(m=>m.count),bushes:bushM.count,grass:grass.count}) };
 })();

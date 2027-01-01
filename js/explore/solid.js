@@ -20,6 +20,9 @@ const solid=(()=>{ const CELL=4, G=new Map(), seen=new Set(), key=(i,j)=>i*4096+
     for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++) for(const id of G.get(key(i,j))||[]){ const s=S[id], dx=s[2]-s[0], dz=s[3]-s[1], L=dx*dx+dz*dz, t=L?Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/L)):0;
       const ex=x-s[0]-dx*t, ez=z-s[1]-dz*t, d=Math.hypot(ex,ez), rr=r+s[4]; if(d<rr&&cb(ex,ez,d,rr)) return true; } return false; };
   return { segs:S.length-circles, circles,
+    add(x,z,r){ circle(x,z,r); return S.length-1; }, drop(id){ S[id][4]=-99; },          // things that can be taken away, like a parked cycle
+    wall:(x,z,r)=>hit(x,z,r,(ex,ez,d,rr)=>rr===r),                                       // walls only: trees and poles don't push the camera
+    skirt(a,r){ hit(a.x,a.z,r,(ex,ez,d,rr)=>{ if(rr>r&&d>1e-5){ const u=(rr-d)/d; a.x+=ex*u; a.z+=ez*u; } }); },      // step around poles and trunks
     clear:(x,z,r=.35)=>!hit(x,z,r,()=>true),
     // move by (mx,mz) in short steps, sliding along anything solid
     move(x,z,mx,mz,r=.35){ const n=Math.max(1,Math.ceil(Math.hypot(mx,mz)/.15)); for(let k=0;k<n;k++){ const ox=x, oz=z; x+=mx/n; z+=mz/n;
