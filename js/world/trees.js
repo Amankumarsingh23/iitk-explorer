@@ -38,6 +38,7 @@ for(const t of (data.trees||[])) if(!occAt(t[0],t[1])) trees.unshift([t[0],t[1],
 if(trees.length>MAXT){ const keep=trees.splice(0,0); for(let i=trees.length-1;i>0;i--){ const j=(R()*(i+1))|0; [trees[i],trees[j]]=[trees[j],trees[i]]; } trees.length=MAXT; }
 keepTreesClear(trees,bushes);   // move trees and bushes off buildings and paving (js/world/clearance.js)
 
+const treeKit={trees:[],bushes:[],trunks:null,bushMesh:null,leafTint:null};   // what was planted where: used by js/explore/ for the detailed trees near the walker
 {
   const geoms=[
     new THREE.IcosahedronGeometry(1,0),
@@ -46,7 +47,7 @@ keepTreesClear(trees,bushes);   // move trees and bushes off buildings and pavin
   ];
   const counts=[0,0,0]; for(const t of trees) counts[t[2]]++;
   const leafMat=new THREE.MeshLambertMaterial({flatShading:true});
-  leafMat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{uLeafMul:SEA.leafMul,uTurn:SEA.turn,uTurnA:SEA.turnA,uTurnB:SEA.turnB,uBloom:SEA.bloom});
+  const leafTint=mat=>{ mat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{uLeafMul:SEA.leafMul,uTurn:SEA.turn,uTurnA:SEA.turnA,uTurnB:SEA.turnB,uBloom:SEA.bloom});
     sh.vertexShader='varying float vRnd;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       #ifdef USE_INSTANCING
         vRnd=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);
@@ -57,7 +58,8 @@ keepTreesClear(trees,bushes);   // move trees and bushes off buildings and pavin
       { float isG=step(diffuseColor.r*1.25,diffuseColor.g);
         diffuseColor.rgb*=mix(vec3(1.),uLeafMul,isG);
         if(isG>.5&&vRnd<uTurn) diffuseColor.rgb=mix(uTurnA,uTurnB,fract(vRnd*17.3))*(.75+.45*fract(vRnd*29.7));
-        else if(isG>.5&&vRnd>1.-uBloom) diffuseColor.rgb=fract(vRnd*31.1)<.62?vec3(.72,.09,.03):vec3(.86,.58,.02); }`); };
+        else if(isG>.5&&vRnd>1.-uBloom) diffuseColor.rgb=fract(vRnd*31.1)<.62?vec3(.72,.09,.03):vec3(.86,.58,.02); }`); }; return mat; };
+  leafTint(leafMat);
   const meshes=geoms.map((g,i)=>{ const m=new THREE.InstancedMesh(g,leafMat,Math.max(1,counts[i])); m.castShadow=true; m.receiveShadow=true; m.count=0; scene.add(m); return m; });
   const trunkG=new THREE.CylinderGeometry(0.22,0.34,1,5); trunkG.translate(0,0.5,0);
   const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x6b4a32,flatShading:true}),trees.length); trunks.castShadow=true; trunks.count=0; scene.add(trunks);
@@ -75,6 +77,7 @@ keepTreesClear(trees,bushes);   // move trees and bushes off buildings and pavin
     col.copy(greens[(R()*greens.length)|0]).offsetHSL(rr(-.015,.015),rr(-.05,.05),rr(-.04,.04)); if(type===1) col.multiplyScalar(0.82);
     if(type===0 && R()<0.045) col.copy(BLOOM[(R()*BLOOM.length)|0]).offsetHSL(0,0,rr(-.05,.03));
     ac.fillStyle='rgba(255,255,255,.45)'; ac.beginPath(); ac.arc(toAo(x),toAo(z),Math.max(1.2,sx*0.75*AON/(2*EXT)),0,7); ac.fill();
+    treeKit.trees.push({x,z,type,s,mesh:m,i:m.count,ti:trunks.count,col:col.clone()});
     m.setColorAt(m.count,col); m.count++;
     E.set(0,R()*6,0); Q.setFromEuler(E); P.set(x,0,z); S.set(s,th+ (type===1?0.5:sy*0.3),s); M.compose(P,Q,S); trunks.setMatrixAt(trunks.count++,M);
   }
@@ -84,7 +87,8 @@ keepTreesClear(trees,bushes);   // move trees and bushes off buildings and pavin
   const bm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),leafMat,Math.max(1,bushes.length));
   const bg=['#3c7a33','#4c8a37','#5c9a3e','#447f3a','#6a9f45'].map(C);
   bushes.forEach((b,i)=>{ E.set(0,R()*6,0); Q.setFromEuler(E); P.set(b[0],b[2]*0.5+(b[3]||0),b[1]); S.set(b[2]*1.3,b[2]*0.85,b[2]*1.3); M.compose(P,Q,S); bm.setMatrixAt(i,M);
-    col.copy(bg[(R()*bg.length)|0]); if(R()<0.04) col.copy(BLOOM[(R()*BLOOM.length)|0]); bm.setColorAt(i,col); });
+    col.copy(bg[(R()*bg.length)|0]); if(R()<0.04) col.copy(BLOOM[(R()*BLOOM.length)|0]); bm.setColorAt(i,col); treeKit.bushes.push({x:b[0],z:b[1],y:P.y,s:b[2],i,col:col.clone()}); });
+  treeKit.trunks=trunks; treeKit.bushMesh=bm; treeKit.leafTint=leafTint;
   bm.count=bushes.length; bm.castShadow=true; bm.receiveShadow=true; bm.computeBoundingSphere(); scene.add(bm);
 }
 // ambient-occlusion / contact-shadow overlay

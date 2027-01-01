@@ -1,9 +1,9 @@
 // Builds the window glass and the signboard atlas collected by all landmark files, then closes the landmarks block.
 // ---- build the glass
-if(paneL.p.length){ const m=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0xffc985,emissiveIntensity:0,side:THREE.DoubleSide}); const mesh=new THREE.Mesh(paneL.build(),m); mesh.receiveShadow=true; scene.add(mesh);
+if(paneL.p.length){ const m=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0xffc985,emissiveIntensity:0,side:THREE.DoubleSide}); const mesh=new THREE.Mesh(paneL.build(),m); mesh.name='glass'; mesh.receiveShadow=true; scene.add(mesh);
   nightHooks.push(n=>{ m.emissiveIntensity=n*0.55; }); }
 
-if(paneD.p.length){ const mesh=new THREE.Mesh(paneD.build(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})); mesh.receiveShadow=true; scene.add(mesh); }
+if(paneD.p.length){ const mesh=new THREE.Mesh(paneD.build(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})); mesh.name='glass'; mesh.receiveShadow=true; scene.add(mesh); }
 
 // ---- build the signs: pack every sign canvas into one atlas texture, then one mesh for lit signs and one for painted ones
 signs.push(...(window.__mtSigns||[]));

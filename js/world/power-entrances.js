@@ -41,7 +41,7 @@
   dgMat.onBeforeCompile=sh=>{ sh.uniforms.uSelf=CATU.uSelf; sh.uniforms.uDim=CATU.uDim; sh.fragmentShader='uniform float uSelf,uDim;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float nl=max(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)),.001);
     diffuseColor.rgb*=mix(1.,clamp(.2/nl,.32,1.),uDim);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*min(1.,.16/max(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)),.001))*uSelf;'); };
-  const m=new THREE.Mesh(dg.build(),dgMat); m.castShadow=true; m.receiveShadow=true; scene.add(m);
+  const m=new THREE.Mesh(dg.build(),dgMat); m.name='solids'; m.castShadow=true; m.receiveShadow=true; scene.add(m);
   const doorMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x000000});
   const dm=new THREE.Mesh(doorG.build(),doorMat); dm.receiveShadow=true; scene.add(dm);
   nightHooks.push((n,k)=>{ doorMat.emissive.setRGB(1.0*k,0.72*k,0.38*k); });

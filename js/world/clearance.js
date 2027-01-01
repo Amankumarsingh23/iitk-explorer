@@ -3,6 +3,7 @@
 // corridors, paving, courts) is drawn onto a 1 m grid. A tree whose trunk lands on anything built or paved, or whose crown
 // would push into a wall, is moved up to 4 m to the nearest clear spot, or removed if there is none. Bushes the same, up to 2 m.
 // Bushes placed on purpose in planters (those with a height offset) are left alone.
+var surfAt=()=>0;   // what is on the ground at x,z (1 m grid): 0 = open grass, 8 = road, path, rail or water, other bits = built or paved
 function keepTreesClear(trees,bushes){ const T0=performance.now();
   const N=2*EXT, SOL=1, HI=2, PAV=4, G=new Uint8Array(N*N);
   const cell=(x,z)=>{ const i=Math.floor(x+EXT), j=Math.floor(z+EXT); return (i<0||j<0||i>=N||j>=N)?-1:j*N+i; };
@@ -41,5 +42,8 @@ function keepTreesClear(trees,bushes){ const T0=performance.now();
   let bm=0, bg=0;
   for(let i=bushes.length-1;i>=0;i--){ const b=bushes[i]; if(b[3]) continue;        // planter bushes stay where they were put
     const p=place(b[0],b[1],b[2]*0.6,2,false); if(!p){ bushes.splice(i,1); bg++; } else if(p[0]!==b[0]||p[1]!==b[1]){ b[0]=p[0]; b[1]=p[1]; bm++; } }
+  // roads, paths and water, marked only after the planting above so it changes nothing there
+  for(const g of [rg.foot,rg.curb,rg.asph,rg.rail,areaGeo.water]) for(let i=0,p=g.p;i<p.length;i+=9) tri(p[i],p[i+2],p[i+3],p[i+5],p[i+6],p[i+8],8);
+  surfAt=at;
   window.__clear={ms:Math.round(performance.now()-T0),treesMoved:moved,treesRemoved:gone,bushesMoved:bm,bushesRemoved:bg};
 }

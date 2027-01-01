@@ -39,15 +39,18 @@ addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.upd
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function clampTarget(){ const t=controls.target, lim=EXT-150; const cx=THREE.MathUtils.clamp(t.x,-lim,lim), cz=THREE.MathUtils.clamp(t.z,-lim,lim);
   if(cx!==t.x||cz!==t.z){ camera.position.x+=cx-t.x; camera.position.z+=cz-t.z; t.x=cx; t.z=cz; } t.y=0; }
+const shAt=new THREE.Vector3(1e9,0,0);
 function updateSun(){
   const d=wk.on?22:camera.position.distanceTo(controls.target); camDist=d;
   const s=THREE.MathUtils.clamp(d*0.95,wk.on?110:160,1700);
-  sun.target.position.copy(controls.target);
-  sun.position.copy(controls.target).addScaledVector(LIGHT_DIR,2400);
+  const at=wk.on?shAt:controls.target;      // walking: shadows stay centred on one spot and are redrawn only when you have moved on
+  sun.target.position.copy(at);
+  sun.position.copy(at).addScaledVector(LIGHT_DIR,2400);
   const cam=sun.shadow.camera; cam.left=-s;cam.right=s;cam.top=s;cam.bottom=-s; cam.near=100; cam.far=4800; cam.updateProjectionMatrix();
   const fk=wxCur.fogK;
   scene.fog.near=(d*0.8+150)*fk; scene.fog.far=(d*2.2+1250)*(0.35+0.65*fk)*(fk<0.5?0.55+fk:1);
-  lampGlow.material.size = THREE.MathUtils.clamp(d/115,4,10.5);
+  if(wk.on){ scene.fog.near=-1; scene.fog.far=AIR.far; }
+  lampGlow.material.size = THREE.MathUtils.clamp(d/115,4,10.5)*(wk.on?1+AIR.uVeil.value*.9:1);
 }
 let last=performance.now(), lastRender=0, liveT=0;
 const FRAME_MS=isCoarse?32:0;

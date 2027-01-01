@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261128c">
+<link rel="stylesheet" href="css/explore.css?v=20270101b">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
@@ -44,7 +45,7 @@
 <link rel="preload" href="js/core/scene.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/core/textures.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/world/data.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/world/ground.js?v=20261130a" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/world/ground.js?v=20270101b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/world/roads.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/world/buildings.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/world/places.js?v=20261127b" as="fetch" crossorigin data-part>
@@ -63,17 +64,23 @@
 <link rel="preload" href="js/landmarks/gates.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/landmarks/halls.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/landmarks/sports.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/landmarks/_finish.js?v=20261128a" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/world/power-entrances.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/world/clearance.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/world/trees.js?v=20261130a" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/landmarks/_finish.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/world/power-entrances.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/world/clearance.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/world/trees.js?v=20270101b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/world/lamps.js?v=20261127b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/explore/surfaces.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/explore/sky.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/explore/nature.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/explore/solid.js?v=20270101b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/core/view.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/ui/labels.js?v=20261128c" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/core/time-sky.js?v=20261127b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/ui/labels.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/core/time-sky.js?v=20270101b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/world/weather-fx.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/world/life.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/ui/walk.js?v=20261127b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/ui/walk.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/explore/hud.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/explore/sound.js?v=20270101b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/ui/search.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/ui/sky-panel.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/ui/directions.js?v=20261127b" as="fetch" crossorigin data-part>
@@ -83,8 +90,8 @@
 <link rel="preload" href="js/ui/people.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/ui/my-location.js?v=20261127b" as="fetch" crossorigin data-part>
 <link rel="preload" href="js/ui/links.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/ui/about-keyboard.js?v=20261127b" as="fetch" crossorigin data-part>
-<link rel="preload" href="js/core/loop.js?v=20261130c" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/ui/about-keyboard.js?v=20270101b" as="fetch" crossorigin data-part>
+<link rel="preload" href="js/core/loop.js?v=20270101b" as="fetch" crossorigin data-part>
 <link rel="preload" href="campus.json?v=20261129" as="fetch" crossorigin>
 <link rel="preload" href="data/styles.json?v=20261127b" as="fetch" crossorigin>
 </head>
@@ -181,6 +188,7 @@
   <div class="g-bar"><span id="gRem"></span><button id="gPause" aria-label="Pause">❚❚</button><button id="gStop">End</button></div></div>
 <div id="hint" class="ui">Drag to move · pinch to zoom · two fingers to rotate</div>
 <div id="joy" class="ui glass"><i></i></div>
+<div id="mini"><canvas></canvas><b></b><small></small></div>
 <div id="cross"></div>
 <div id="flash"></div>
 

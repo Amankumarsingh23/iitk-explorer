@@ -55,8 +55,8 @@ function updateLabels(){
     const d=camera.position.distanceTo(l.v);
     let reach = l.tier===0 ? cd*2.2+700 : l.tier===1 ? Math.min(2600,cd*1.35+250) : l.tier===2 ? 700 + l.rank*3 : l.tier===2.5 ? 900 : l.tier===3 ? 420 : l.tier===3.5 ? (cd<520?480:-1) : l.tier===4.5 ? -1 : 210;
     if(catFilter && l.tier!==0) reach = (l.cat===catFilter && (!l.kind||l.kind==='feat')) ? 1e9 : -1;
-    if(wk.on) reach=Math.min(reach, l.tier<=1?1100 : l.tier===2.5?140 : l.tier===3.5?120 : l.tier>=3?70 : 420);
-    if(d<reach && shown<MAX && placeLabel(l,W,H,placed)){ vis=true; shown++; }
+    if(wk.on) reach=Math.min(reach, l.tier<=1?1100 : l.tier===2.5?140 : l.tier===3.5?120 : l.tier>=3?70 : 300, AIR.far*.95);   // nothing named beyond what the fog lets you see
+    if(d<reach && shown<(wk.on?9:MAX) && !(wk.on&&labelHidden(l,performance.now())) && placeLabel(l,W,H,placed)){ vis=true; shown++; }
     setVis(l,vis);
   }
 }

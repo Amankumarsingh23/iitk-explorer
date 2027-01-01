@@ -49,6 +49,7 @@ function makeWater(color=0x2f7fa3){
   }
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
   const ground=new THREE.Mesh(g,seasonize(new THREE.MeshLambertMaterial({vertexColors:true})));
+  ground.name='ground'; var groundMesh=ground;
   ground.position.y=-0.6; ground.receiveShadow=true; ground.renderOrder=-2; scene.add(ground);
 }
 

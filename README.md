@@ -103,6 +103,20 @@ used from any other file.
 | `js/ui/about-keyboard.js` | Keyboard shortcuts and the About panel. |
 | `js/core/loop.js` | Automatic lite mode, the render loop, start-up, and window.__api for testing. |
 
+### Explorer (walk mode) files
+
+| File | What it does |
+| --- | --- |
+| `js/explore/surfaces.js` | Close-up texture on grass, roads, paving, brick and plaster, and window reflections. Only while walking. |
+| `js/explore/nature.js` | Leafy trees, bushes and grass near the walker, swapped in for the simple ones. |
+| `js/explore/solid.js` | What you can't walk through: walls, fences, trees, lamp posts, parked cars. |
+| `js/explore/sky.js` | Clouds, fog, winter morning mist and warm low sun at street level. |
+| `js/explore/sound.js` | Wind, leaves, rain, crickets, birds and footsteps, all generated in code. |
+| `js/explore/hud.js` | Mouse look, minimap, and hiding labels behind buildings. |
+| `css/explore.css` | How the walking screen looks. |
+
+Starting point, walking speed and field of view are at the top of `js/ui/walk.js` (`START`, `WALK_V`, `RUN_V`, `WALK_FOV`).
+
 ### Where to change what
 
 - **A building's colour**: `data/styles.json` → `styles`. To give a building a different look, add its name under `byName`.

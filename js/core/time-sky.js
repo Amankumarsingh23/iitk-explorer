@@ -70,28 +70,29 @@ function applyLights(n){
 let sunAlt=0;
 function applyAtmos(){
   const sp=sunPos(simMs), e=sp.alt; sunAlt=e;
-  const L=look(e), w=wxCur;
+  const L=look(e), w=airAt(wxCur,e);   // airAt: js/explore/sky.js
   const gray=w.gc.clone().multiplyScalar(Math.min(1.1,lum(L.hor)/0.82+0.04));
   skyU.top.value.copy(L.top).lerp(gray.clone().multiplyScalar(.92),w.gray*.9);
   skyU.hor.value.copy(L.hor).lerp(L.fog,.3).lerp(gray,w.gray);
   skyU.glow.value.copy(L.glow); skyU.glowAmt.value=L.ga*(1-w.gray*.85);
   skyU.haze.value=w.haze;
   scene.fog.color.copy(skyU.hor.value);
-  hemi.color.copy(L.hs).lerp(gray,w.gray*.5); hemi.groundColor.copy(L.hg); hemi.intensity=L.hi*w.hemi;
+  hemi.color.copy(L.hs).lerp(gray,w.gray*.5).lerp(C('#fff3e2'),EX.uEx.value*.5*(1-THREE.MathUtils.smoothstep(-e,-3,7))); hemi.groundColor.copy(L.hg); hemi.intensity=L.hi*w.hemi*(1+EX.uEx.value*1.0*(1-nightN));   // at street level light bounces into the shade
   const sd=dirFrom(e,sp.az); skyU.sunDir.value.copy(sd); skyU.sunCol.value.copy(L.sc); skyU.sunVis.value=L.sv*(1-w.gray*.92);
   if(e>-3) LIGHT_DIR.copy(dirFrom(Math.max(e,9),sp.az)); else LIGHT_DIR.copy(MOON_DIR);
   sun.color.copy(L.sc); sun.intensity=L.si*(e>-3?w.sun:(1-w.gray*.7));
   renderer.toneMappingExposure=L.ex*(1-w.rain*.08);
   const n=THREE.MathUtils.smoothstep(-e,-3,7);
   const nEff=Math.max(n,w.rain*.42+w.gray*.12*(1-n));
+  airLook(w,e,n);
   applyLights(nEff);
-  stars.material.opacity=Math.max(0,(n-.5)*2)*(1-w.gray); moon.material.opacity=Math.max(0,(n-.4)/.6)*(1-w.gray*.85);
+  stars.material.opacity=Math.max(0,(n-.5)*2)*(1-w.gray)*(1-AIR.uVeil.value*EX.uEx.value); moon.material.opacity=Math.max(0,(n-.4)/.6)*(1-w.gray*.85);
   document.body.classList.toggle('night',n>0.5);
   for(const m of waterMats) m.userData.rip.value=w.rip;
   if(asphM){ const am=asphM.material; am.roughness=0.95-0.67*w.rain; am.envMapIntensity=0.12+0.9*w.rain; am.color.setScalar(1-0.42*w.rain); }
   if(footM) footM.material.color.setScalar(1-0.22*w.rain);
   cloudMat.color.copy(w.cc); cloudMat.emissive.copy(scene.fog.color).multiplyScalar(.28);
   rainMat.uniforms.uCol.value.copy(scene.fog.color).lerp(C('#ffffff'),.55);
-  envDirty=true; shadowDirty=true; updateTimeUI();
+  windU.value=.7+w.rain*1.6+w.gray*.3; envDirty=true; shadowDirty=true; updateTimeUI();
 }
 

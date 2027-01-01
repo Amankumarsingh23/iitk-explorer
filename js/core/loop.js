@@ -33,11 +33,13 @@ function frame(now){
     controls.update(); if(controls.autoRotate) dirty=true;
     clampTarget();
   }
-  if(dirty) shadowDirty=true;
+  if(wk.on){ const cx=camera.position.x, cz=camera.position.z; if(nature.step(wk.x,wk.z)) shadowDirty=true;
+    if(Math.hypot(cx-shAt.x,cz-shAt.z)>12) shadowDirty=true; if(shadowDirty) shAt.set(cx,0,cz); mini.step(now,wk.x,wk.z,wk.yaw); }
+  else if(dirty) shadowDirty=true;
   updateSun();
   if(shadowDirty){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; }
   // ambient animation
-  CLU.uDrift.value=t*4.5; CLU.uN.value=wxCur.clouds; clouds.visible=wxCur.clouds>0.3;
+  CLU.uDrift.value=t*4.5; CLU.uN.value=wxCur.clouds; clouds.visible=wxCur.clouds>0.3&&!wk.on; AIR.uCT.value=t; if(wk.on) sound.step(now);
   rainLines.visible=wxCur.rain>0.02; if(rainLines.visible){ const ru=rainMat.uniforms; ru.uA.value=wxCur.rain*.42;
     const near=wk.on; ru.uB.value.set(near?70:240,near?50:200,near?70:240);
     const f=new THREE.Vector3(); camera.getWorldDirection(f); ru.uO.value.copy(camera.position).addScaledVector(f,near?20:110); }
@@ -47,7 +49,7 @@ function frame(now){
   // far more precision, which stops thin overlapping surfaces (paving, windows, panels) from flickering when seen from far.
   if(!wk.on){ const nn=Math.min(60,Math.max(3,camera.position.distanceTo(controls.target)*0.03)); if(Math.abs(nn-camera.near)>0.25){ camera.near=nn; camera.updateProjectionMatrix(); } }
   sky.position.copy(camera.position); refreshEnv(now);
-  if(bloom.strength>0.01) composer.render(); else renderer.render(scene,camera);
+  if(bloom.strength>(wk.on?0.15:0.01)) composer.render(); else renderer.render(scene,camera);
   updateLabels(); stepNav(now); stepPins();
   dirty=false; lastRender=now;
 }
@@ -63,7 +65,7 @@ requestAnimationFrame(frame);
 flyTo(HOME_T,HOME_OFF,3200); const homeFly=fly;
 requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(fly===homeFly) fly.t0=performance.now(); }));
 T_.ready=performance.now(); window.__ready=true;
-window.__api={startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
+window.__api={sound,AIR,solid,nature,surfAt,shAt,EX,startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
   setTime:(h)=>{ live=false; timeAnim=null; simMs=istDay0(simMs)+h*3600000; atmosDirty=true; },
   setWeather:(w)=>{ weather=w; Object.assign(wxCur,{...WX[w],gc:C(WX[w].gc),cc:C(WX[w].cc)}); atmosDirty=true; },
   setSeason:(s)=>{ seasonMode=s; const S=SEASONS[curSeason()]; SEA.grassMul.value.set(...S.gm); SEA.leafMul.value.set(...S.lm); SEA.dry.value=S.dry; SEA.turn.value=S.turn; SEA.bloom.value=S.bloom; SEA.turnA.value.set(S.ta); SEA.turnB.value.set(S.tb); atmosDirty=true; },
