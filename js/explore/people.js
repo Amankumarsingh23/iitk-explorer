@@ -36,6 +36,7 @@ const cycleOf=lite=>{ const o=kit3.make(), T=(a,b,r,part=0,slot=0,r2=r)=>kit3.tu
   for(const s of [1,-1]){ T([s*.075,bb[1],bb[2]],[s*.085,bb[1]+s*.16,bb[2]],.011,3,2); kit3.add(o,new THREE.BoxGeometry(.09,.022,.07),3,1,s*.125,bb[1]+s*.16,bb[2]); }
   return kit3.build(o); };
 const bodyGeo=bodyOf(), cycleGeo=cycleOf(), LITE_D=26;      // metres from the camera where the lite copies begin
+const peopleLod={k:1};      // 0: everyone in full detail (the line-up, js/explore/lineup.js)
 const POSE=`attribute float aP,aM; attribute vec4 aA; varying vec3 vKol;
   void rx(inout vec3 p,inout vec3 n,vec3 o,float a){ float c=cos(a),s=sin(a); vec3 q=p-o; p=o+vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); }\n`;
 function poseMat(decl,body){ const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide}); m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uSky=skyU.hor;
@@ -77,7 +78,7 @@ class Troop{ // many copies of one model, each with its own pose and colours
     if(this.fn<FLAT_N&&(x-wk.x)**2+(z-wk.z)**2<2025&&y>-9){ const j=this.fn++; this.f.setMatrixAt(j,_M); for(const [from,to,s] of this.fa) for(let q=0;q<s;q++) to.array[j*s+q]=from.array[i*s+q]; } }
   show(n){ this.m.count=n; this.cull(); const f=this.f, c=n?this.fn:0; this.fn=0; f.count=c; f.visible=c>0; if(c){ f.instanceMatrix.needsUpdate=true; for(const q of this.fa) q[1].needsUpdate=true; } }
   cull(){ const M=this.m.instanceMatrix.array, c=camera.position; for(const d of this.d) d.count=0; for(let i=0;i<this.m.count;i++){ const o=i*16; _ps.center.set(M[o+12],M[o+13]+.9,M[o+14]); if(M[o+13]<-9||!_fr.intersectsSphere(_ps)) continue;
-      const d=this.d[(M[o+12]-c.x)**2+(M[o+14]-c.z)**2<LITE_D*LITE_D?0:1], D=d.instanceMatrix.array, j=d.count++; for(let q=0;q<16;q++) D[j*16+q]=M[o+q]; for(const [a,b,s] of d.userData.da) for(let q=0;q<s;q++) b.array[j*s+q]=a.array[i*s+q]; }
+      const d=this.d[((M[o+12]-c.x)**2+(M[o+14]-c.z)**2)*peopleLod.k<LITE_D*LITE_D?0:1], D=d.instanceMatrix.array, j=d.count++; for(let q=0;q<16;q++) D[j*16+q]=M[o+q]; for(const [a,b,s] of d.userData.da) for(let q=0;q<s;q++) b.array[j*s+q]=a.array[i*s+q]; }
     for(const d of this.d){ d.visible=d.count>0; if(d.count){ d.instanceMatrix.needsUpdate=true; for(const q of d.userData.da) q[1].needsUpdate=true; } } } }
 const _ps=new THREE.Sphere(new THREE.Vector3(),1.5);
 const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z)||hallBlocks&&hallBlocks.y(x,z); if(f) return f; if(street){ const y=street.y(x,z); return y||(surfAt(x,z)&4?.1:0); } const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
@@ -113,7 +114,10 @@ const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.len
     near:(x,z,d)=>{ let b=null; for(const q of lot){ if(q.gone) continue; const e=Math.hypot(q.x-x,q.z-z); if(e<d){ d=e; b=q; } } return b; },
     swap(b,old){ lot.splice(lot.indexOf(b),1); solid.drop(b.id); if(old) lot.unshift({x:old.x,z:old.z,h:old.h,roll:old.roll,c:old.c,ph:old.ph||0,own:old.own,id:solid.add(old.x,old.z,.28)}); parked(wk.x,wk.z,true); },      // take b out of the parked ones and leave old there
     bell(x,z,h){ for(const a of [...W,...G]){ const dx=a.x-x,dz=a.z-z,d=Math.hypot(dx,dz); if(d<14&&(dx*Math.sin(h)+dz*Math.cos(h))>-1) a.dodge=3; } },
-    step(dt,you){ if(!wk.on||!LIFE.on){ for(const t of [body,cyc,park]) t.show(0); sh.visible=false; return; } parked(you.x,you.z); sn=0; camera.updateMatrixWorld();
+    // the line-up: person i of the first sixteen, drawn in copy k
+    cast(k,i,x,y,z,h,a,wheel){ if(!this.keep) this.keep=['aC1','aC2','aC3','aF'].map(q=>[body.at[q],body.at[q].array.slice()]); for(const [at,v] of this.keep){ const s=at.itemSize; for(let q=0;q<s;q++) at.array[k*s+q]=v[i*s+q]; } body.put(k,x,y,z,h,a,0,1); if(wheel!=null) cyc.put(k,x,y,z,h,[a[0],wheel,0,0],0); },
+    castEnd(n,c){ body.show(n); cyc.show(c); park.show(0); sh.visible=false; },
+    step(dt,you){ if(lineUp.on&&wk.on) return lineUp.step(dt); if(!wk.on||!LIFE.on){ for(const t of [body,cyc,park]) t.show(0); sh.visible=false; return; } parked(you.x,you.z); sn=0; camera.updateMatrixWorld();
       _pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); if(first){ first=false; _fr.planes.forEach(p=>p.setComponents(0,1,0,-1e9)); for(let i=0;i<60;i++){ recycle(lead,footNet,R,40); recycle(Y,bikeNet,R+40,20); recycle(G,footNet,R,10); } }
       recycle(lead,footNet,R,2); recycle(Y,bikeNet,R+40,2); recycle(G,footNet,R,1);
       const k=busy(), nw=Math.round(NW*k), nc=Math.round(NC*k), ng=Math.round(NG*k); let n=0;
