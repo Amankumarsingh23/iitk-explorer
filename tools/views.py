@@ -96,12 +96,12 @@ WALLS = {                                                          # walls and w
     'gal2':     dict(at=(-356, 403.0), to=(-320, 402.5), pitch=-.04),           # inside its ground floor corridor, stands like photo 09
     'gal3':     dict(at=(-377, 403.0), to=(-340, 402.6), pitch=-.02),           # the path that leads into it
 }
-# cast: who stands where. [walker w or cyclist y, which one, metres ahead, metres to the right, heading ahead, heading right, point in the step]
+# cast: who stands where. [walker w, cyclist y or talking group g, which one, metres ahead, metres to the right, heading ahead, heading right, point in the step]
 PEOPLE = {                                                         # students close up: --views people
-    'group2m':   dict(at=(-191.5, 387.5), to=(-188, 381), pitch=-.05, group=True, first=True, look=2.6),
+    'group2m':   dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.05, first=True, look=2.6, cast=[['g', 0, 7, 0, 1, 0, 1.2]]),
     'walkfront': dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, first=True, cast=[['w', 0, 3.2, -.4, -1, 0, .9], ['w', 1, 4.6, .9, -1, 0, 2.6], ['w', 2, 7.5, -.2, -1, 0, 4.1]]),
     'walkback':  dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, first=True, cast=[['w', 0, 3.2, -.4, 1, 0, .9], ['w', 1, 4.6, .9, 1, 0, 2.6], ['w', 2, 7.5, -.2, 1, 0, 4.1]]),
-    'cycleside': dict(at=(-192.5, 545), to=(-199, 545), pitch=-.10, first=True, cast=[['y', 0, 5.5, -1.4, 0, 1, .6], ['y', 1, 6.5, 1.5, 0, 1, 2.2], ['y', 2, 7.5, -3.6, 0, -1, 3.9], ['w', 3, 5, 3.4, 0, 1, 1.5]]),
+    'cycleside': dict(at=(-186.2, 545), to=(-199, 545), pitch=-.10, first=True, cast=[['y', 0, 7, -2.4, 0, 1, .6], ['y', 1, 7, 1.2, 0, 1, 2.2], ['y', 2, 12, -.6, 0, -1, 3.9], ['w', 3, 13.2, 2.6, 0, 1, 1.5]]),
     'classtime': dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, hour=8.8, cast=[['w', i, 5 + i * 2.7, (i % 3 - 1) * 1.1, i % 2 * 2 - 1, 0, i * 1.7] for i in range(12)] + [['y', i, 7 + i * 4.3, (i % 2 - .5) * 2.4, 1 - i % 2 * 2, 0, i * 1.3] for i in range(8)]),
     'lampnight': dict(at=(-387.2, 462), to=(-385.2, 440), pitch=-.04, hour=20.5, cast=[['w', 0, 5, -.5, -1, 0, .9], ['w', 1, 9, .8, 1, 0, 2.6], ['w', 2, 13, 0, -1, 0, 4.1], ['y', 0, 16, 1.5, -1, 0, .6]]),
 }
@@ -114,10 +114,10 @@ GO = '''v=>{ const A=__api, w=A.wk, y=A.you; document.body.classList.toggle('sho
   if(y.ride!==!!v.ride){ if(v.ride){ w.x=y.bike.x; w.z=y.bike.z; } y.sp=0; A.useBike(); }
   w.x=v.at[0]; w.z=v.at[1]; w.yaw=Math.atan2(-(v.to[0]-w.x),-(v.to[1]-w.z)); w.pitch=v.pitch; y.h=w.yaw+Math.PI; w.vx=w.vz=0; w.keys={};
   if(v.group) A.crowd.G.slice(0,3).forEach((g,i)=>{ g.pi=995; g.s=[6,2,10][i]; g.dir=1; g.n=[4,2,3][i]; g.kx=null; });
-  y.third=!v.first; if(v.hour) A.setTime(v.hour); const c=A.crowd, f=[-Math.sin(w.yaw),-Math.cos(w.yaw)], r=[-f[1],f[0]], set=[];      // the rest: people placed by hand and then held still
+  y.third=!v.first; if(v.hour) A.setTime(v.hour); A.controls.target.set(w.x,A.controls.target.y,w.z); const c=A.crowd, f=[-Math.sin(w.yaw),-Math.cos(w.yaw)], r=[-f[1],f[0]], set=[];      // the rest: people placed by hand and then held still
   if(!c._s){ c._s=c.step; c.step=(dt,u)=>{ if(c._hold>0) c._hold--; else { dt=0; if(c._after){ c._after(); c._after=null; } } return c._s(dt,u); }; } c._hold=v.cast||v.look?6:1e9; c._after=null;
   const near=(net,x,z)=>{ let b=null; net.polys.forEach((p,pi)=>{ for(let i=0;i<p.pts.length-1;i++){ const a=p.pts[i], q=p.pts[i+1], L=p.cum[i+1]-p.cum[i]||1, t=Math.max(0,Math.min(1,((x-a[0])*(q[0]-a[0])+(z-a[1])*(q[1]-a[1]))/L/L)), d=Math.hypot(a[0]+(q[0]-a[0])*t-x,a[1]+(q[1]-a[1])*t-z); if(!b||d<b.d) b={d,pi,s:p.cum[i]+L*t,ux:(q[0]-a[0])/L,uz:(q[1]-a[1])/L}; } }); return b; };
-  for(const [k,i,ah,lat,hf,hr,ph] of v.cast||[]){ const a=(k==='w'?c.W.filter(q=>!q.pal):c.Y)[i], b=near(a.net,w.x+f[0]*ah+r[0]*lat,w.z+f[1]*ah+r[1]*lat); a.pi=b.pi; a.s=b.s; a.seg=0; a.dir=b.ux*(f[0]*hf+r[0]*hr)+b.uz*(f[1]*hf+r[1]*hr)>=0?1:-1; a.x=1e6; a.h=null; a.v1=a.v1||a.v0; a.v=a.v0=0; a.same=1; set.push([a,ph]); }
+  for(const [k,i,ah,lat,hf,hr,ph] of v.cast||[]){ const a=(k==='w'?c.W.filter(q=>!q.pal):k==='g'?c.G:c.Y)[i], b=near(a.net,w.x+f[0]*ah+r[0]*lat,w.z+f[1]*ah+r[1]*lat); a.pi=b.pi; a.s=b.s; a.seg=0; if(k==='g'){ a.n=4; a.kx=null; } a.dir=b.ux*(f[0]*hf+r[0]*hr)+b.uz*(f[1]*hf+r[1]*hr)>=0?1:-1; a.x=1e6; a.h=null; a.v1=a.v1||a.v0; a.v=a.v0=0; a.same=1; set.push([a,ph]); }
   c._after=()=>{ for(const [a,ph] of set){ a.ph=ph; a.v=a.v0=a.v1; } if(v.look){ const g=c.G[0], d=Math.hypot(g.x-w.x,g.z-w.z); w.x=g.x+(w.x-g.x)/d*v.look; w.z=g.z+(w.z-g.z)/d*v.look; w.yaw=Math.atan2(w.x-g.x,w.z-g.z); } }; }'''
 SOFT = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']      # draw without a graphics chip
 FPS = '''ms=>new Promise(r=>{ let n=0,t0=0,l=0,bad=0; const f=t=>{ if(!t0) t0=t; else { n++; if(t-l>34) bad++; } l=t; if(t-t0<ms) requestAnimationFrame(f); else r([n*1000/(t-t0),bad]); }; requestAnimationFrame(f); })'''
@@ -154,8 +154,7 @@ def main():
         if not pg.evaluate('!!window.__ready'): b.close(); raise SystemExit('the game did not start: ' + ' | '.join(errors))
         print(f'loaded in {time.time()-T:.0f} s')
         pg.add_style_tag(content='body.shots>*:not(#c):not(#vig){visibility:hidden!important}')
-        if a.browser: pg.evaluate("__api.sharp.k=1; __api.renderer.setPixelRatio(devicePixelRatio)")
-        if a.uncapped or a.browser: pg.evaluate("Object.defineProperty(__api.sharp,'t',{get:()=>0,set(){}})")      # hold the sharpness at 1, so that two runs draw the same number of pixels
+        if a.uncapped or a.browser: pg.evaluate("Object.defineProperty(__api.sharp,'t',{get:()=>0,set(){}})" + ("; __api.sharp.k=1; __api.renderer.setPixelRatio(devicePixelRatio)" if a.browser else ''))      # hold the sharpness at 1, so that two runs draw the same number of pixels
         def shot(name, settle=1500, secs=a.secs):
             if a.quick: settle, secs = 450, .2
             pg.wait_for_timeout(settle); a.frames and pg.evaluate('n=>new Promise(r=>{ const f=()=>n-->0?requestAnimationFrame(f):r(); f(); })', a.frames); fps, bad = pg.evaluate(FPS, secs * 1000); k = pg.evaluate('__api.sharp.k'); r = dict(view=name, fps=round(fps, 1), slow=bad, k=k, lite=pg.evaluate('__api.lite()')); t = pg.evaluate(TRIS); r.update(tris=t[2], calls=t[3], tris_sh=t[0], calls_sh=t[1])
