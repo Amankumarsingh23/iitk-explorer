@@ -103,6 +103,9 @@ PEOPLE = {                                                         # students cl
     'walkback':  dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, first=True, cast=[['w', 0, 3.2, -.4, 1, 0, .9], ['w', 1, 4.6, .9, 1, 0, 2.6], ['w', 2, 7.5, -.2, 1, 0, 4.1]]),
     'cycleside': dict(at=(-186.2, 545), to=(-199, 545), pitch=-.10, first=True, cast=[['y', 0, 7, -2.4, 0, 1, .6], ['y', 1, 7, 1.2, 0, 1, 2.2], ['y', 2, 12, -.6, 0, -1, 3.9], ['w', 3, 13.2, 2.6, 0, 1, 1.5]]),
     'classtime': dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, hour=8.8, cast=[['w', i, 5 + i * 2.7, (i % 3 - 1) * 1.1, i % 2 * 2 - 1, 0, i * 1.7] for i in range(12)] + [['y', i, 7 + i * 4.3, (i % 2 - .5) * 2.4, 1 - i % 2 * 2, 0, i * 1.3] for i in range(8)]),
+    'guard1':    dict(at=(-382.3, 437.3), to=(-382.7, 440.7), pitch=-.12, first=True),                 # the guard at the desk inside the front gate of Hall 1
+    'guard1b':   dict(at=(-381.2, 433.6), to=(-383.5, 430.9), pitch=-.10, first=True),                 # and the one across the drive
+    'guard2':    dict(at=(-401.6, 306.2), to=(-404.4, 303.7), pitch=-.10, first=True),                 # Hall 2, at the window of the guard room
     'lampnight': dict(at=(-387.2, 462), to=(-385.2, 440), pitch=-.04, hour=20.5, cast=[['w', 0, 5, -.5, -1, 0, .9], ['w', 1, 9, .8, 1, 0, 2.6], ['w', 2, 13, 0, -1, 0, 4.1], ['y', 0, 16, 1.5, -1, 0, .6]]),
 }
 MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
