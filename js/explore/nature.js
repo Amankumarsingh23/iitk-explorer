@@ -62,14 +62,13 @@ const nature=(()=>{
   const FAR_R=700, simple=[...new Set(treeKit.trees.map(t=>t.mesh))], far=simple.map(m=>{ const o=inst(m.geometry,m.material,7000); o.setColorAt(0,C('#fff')); o.receiveShadow=true; return o; }), farT=inst(treeKit.trunks.geometry,treeKit.trunks.material,12000);
   for(const m of [...far,farT]) m.castShadow=false;
   const bushM=inst(bushG,leaf,700); bushM.setColorAt(0,C('#fff'));
+  const BUSH_FAR=380, farB=inst(treeKit.bushMesh.geometry,treeKit.bushMesh.material,2500); farB.setColorAt(0,C('#fff'));      // the map's simple bushes, as far as one can still see them
   // --- find things near the walker quickly: 50 m squares
   const gridOf=list=>{ const g=new Map(); list.forEach((t,i)=>{ const k=Math.floor(t.x/50)*1000+Math.floor(t.z/50); (g.get(k)||g.set(k,[]).get(k)).push(i); }); return g; };
   const T=treeKit.trees, B=treeKit.bushes, tg=gridOf(T), bg=gridOf(B);
   const near=(list,g,x,z,r)=>{ const o=[]; for(let i=Math.floor((x-r)/50);i<=Math.floor((x+r)/50);i++) for(let j=Math.floor((z-r)/50);j<=Math.floor((z+r)/50);j++) for(const k of g.get(i*1000+j)||[]){ const t=list[k], d=Math.hypot(t.x-x,t.z-z); if(d<r) o.push([d,t]); }
     return o.sort((a,b)=>a[0]-b[0]); };
-  const ZERO=new THREE.Matrix4().makeScale(0,0,0), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), S=new THREE.Vector3(), P=new THREE.Vector3(), E=new THREE.Euler(), UP=new THREE.Vector3(0,1,0);
-  let hidden=[];                         // simple trees currently swapped out: [mesh, index, its matrix]
-  const hide=(m,i,touched)=>{ const s=new THREE.Matrix4(); m.getMatrixAt(i,s); hidden.push([m,i,s]); m.setMatrixAt(i,ZERO); touched.add(m); };
+  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), S=new THREE.Vector3(), P=new THREE.Vector3(), E=new THREE.Euler(), UP=new THREE.Vector3(0,1,0);
   // --- grass: tufts of blades on a fixed pattern of points, filled in around the walker
   const tuft=(()=>{ const p=[],n=[],c=[]; for(let i=0;i<11;i++){ const a=f(0,6.283), r=f(0,.27), x=Math.cos(a*3)*r, z=Math.sin(a*3)*r, h=f(.08,.21), w=f(.008,.015), l=f(.02,.13), dx=Math.cos(a), dz=Math.sin(a);
       const mid=[x+dx*l*.35,h*.6,z+dz*l*.35], tip=[x+dx*l,h,z+dz*l]; const V=(v,s)=>{ p.push(...v); n.push(0,1,0); c.push(s,s,s); };
@@ -83,7 +82,9 @@ const nature=(()=>{
           transformed*=1.-smoothstep(${(GRASS_R*.6).toFixed(1)},${GRASS_R.toFixed(1)},distance(w,uAt)); }`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(vNormal);'); };
     grassMat.customProgramCacheKey=()=>'ex-grass'; }
-  const STEP=isCoarse?.62:.46, GMAX=Math.ceil(Math.PI*(GRASS_R+5)**2/(STEP*STEP)); const grass=inst(tuft,grassMat,GMAX); grass.castShadow=false; grass.setColorAt(0,C('#fff'));
+  const STEP=isCoarse?.62:.46; const tuftLo=tuft.clone(); for(const k in tuft.attributes){ const a=tuft.attributes[k]; tuftLo.setAttribute(k,new THREE.BufferAttribute(a.array.slice(0,a.itemSize*9*6),a.itemSize)); }      // six of the eleven blades, for tufts further away
+  const GC=24, GN=Math.ceil(2*(GRASS_R+5)/(GC*STEP))+1;      // the blades are kept in squares of 24 x 24 tufts, so that those behind you are not drawn
+  const lawn=Array.from({length:GN*GN},()=>{ const g=inst(tuft,grassMat,GC*GC); g.castShadow=false; g.frustumCulled=true; g.setColorAt(0,C('#fff')); g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),GC*STEP*.72+.8); return g; });
   // where the scanned ground is in use, each tuft takes the colour of the soil it stands on: the same sums as GRASS2 in surfaces.js
   const nz=(()=>{ const D=exNoise.image.data, N=256; return (u,v,c)=>{ u=(u-Math.floor(u))*N-.5; v=(v-Math.floor(v))*N-.5; const i=Math.floor(u), j=Math.floor(v), a=u-i, b=v-j, g=(x,y)=>D[((y&255)*N+(x&255))*4+c]; return ((g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b)/255; }; })();
   let sea=-1; const DRY=[.208,.172,.122];
@@ -91,30 +92,31 @@ const nature=(()=>{
     const bare=Math.max(R*(1-.14*s),G*(1-.35*s))*.8+(b-.5)*.62+(a-.5)*.16; if(bare>.42+h*.16||a*.55+b*.45>.60+.5*s+h*.1) return null;
     const gr=.92*Math.min(1,Math.max(0,s*1.1+(a-.5)*(1.3-s)+(b-.5)*.55*(1.3-s))), k=(.72+.56*b)*1.06; return [DRY[0]*1.06*(1-gr)+(.118-.030*s)*k*gr,DRY[1]*1.06*(1-gr)+(.122+.030*s)*k*gr,DRY[2]*1.06*(1-gr)+(.040-.012*s)*k*gr,gr]; }
   const g1=C('#56682f'), g2=C('#66753a'), g3=C('#857c50'), col=new THREE.Color();
-  function fillGrass(x,z){ const R0=GRASS_R+5, A=grass.instanceMatrix.array, D=grass.instanceColor.array; let n=0; const i0=Math.floor((x-R0)/STEP), i1=Math.ceil((x+R0)/STEP), j0=Math.floor((z-R0)/STEP), j1=Math.ceil((z+R0)/STEP);
-    for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++){ const h=hash2(i,j), h2=hash2(j+911,i-377), px=(i+h)*STEP, pz=(j+h2)*STEP; if((px-x)**2+(pz-z)**2>R0*R0) continue;
+  function fillGrass(x,z){ const R0=GRASS_R+5; let n=0; for(const g of lawn) g.count=0; const i0=Math.floor((x-R0)/STEP), i1=Math.ceil((x+R0)/STEP), j0=Math.floor((z-R0)/STEP), j1=Math.ceil((z+R0)/STEP);
+    const c0=Math.floor(i0/GC), d0=Math.floor(j0/GC); for(let u=0;u<GN;u++) for(let v=0;v<GN;v++) { const g=lawn[u*GN+v], c=g.boundingSphere.center.set((c0+u+.5)*GC*STEP,0,(d0+v+.5)*GC*STEP); g.geometry=Math.hypot(c.x-x,c.z-z)<18?tuft:tuftLo; }
+    for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++){ const g=lawn[(Math.floor(i/GC)-c0)*GN+Math.floor(j/GC)-d0]; if(!g) continue; const A=g.instanceMatrix.array, D=g.instanceColor.array; n=g.count; const h=hash2(i,j), h2=hash2(j+911,i-377), px=(i+h)*STEP, pz=(j+h2)*STEP; if((px-x)**2+(pz-z)**2>R0*R0) continue;
       if(surfAt(px-.3,pz-.3)||surfAt(px+.3,pz+.3)||surfAt(px-.3,pz+.3)||surfAt(px+.3,pz-.3)) continue;
-      if(GT){ if(n>=GMAX) break; if(street.at(px,pz)) continue; const q=tuftOf(px,pz,h); if(!q) continue; const s=(.42+h2*.34+q[3]*.34)*(.8+.35*GU.uSea.value), a=h*40, c=Math.cos(a)*s, d=Math.sin(a)*s, o=n*16, v=.86+.28*h;
-        A[o]=c;A[o+1]=0;A[o+2]=-d;A[o+3]=0; A[o+4]=0;A[o+5]=s;A[o+6]=0;A[o+7]=0; A[o+8]=d;A[o+9]=0;A[o+10]=c;A[o+11]=0; A[o+12]=px;A[o+13]=.0;A[o+14]=pz;A[o+15]=1; D[n*3]=q[0]*v;D[n*3+1]=q[1]*v;D[n*3+2]=q[2]*v; n++; continue; }
-      const k=vnoise(px/7,pz/7); if(k<.22+h*.16) continue; if(n>=GMAX) break;      // leave bare patches
+      if(GT){ if(street.at(px,pz)) continue; const q=tuftOf(px,pz,h); if(!q) continue; const s=(.42+h2*.34+q[3]*.34)*(.8+.35*GU.uSea.value), a=h*40, c=Math.cos(a)*s, d=Math.sin(a)*s, o=n*16, v=.86+.28*h;
+        A[o]=c;A[o+1]=0;A[o+2]=-d;A[o+3]=0; A[o+4]=0;A[o+5]=s;A[o+6]=0;A[o+7]=0; A[o+8]=d;A[o+9]=0;A[o+10]=c;A[o+11]=0; A[o+12]=px;A[o+13]=.0;A[o+14]=pz;A[o+15]=1; D[n*3]=q[0]*v;D[n*3+1]=q[1]*v;D[n*3+2]=q[2]*v; g.count++; continue; }
+      const k=vnoise(px/7,pz/7); if(k<.22+h*.16) continue;      // leave bare patches
       const s=.55+k*.75+h2*.25, a=h*40, c=Math.cos(a)*s, d=Math.sin(a)*s, o=n*16;
       A[o]=c;A[o+1]=0;A[o+2]=-d;A[o+3]=0; A[o+4]=0;A[o+5]=s;A[o+6]=0;A[o+7]=0; A[o+8]=d;A[o+9]=0;A[o+10]=c;A[o+11]=0; A[o+12]=px;A[o+13]=.01;A[o+14]=pz;A[o+15]=1;
-      col.copy(g1).lerp(g2,h2); if(h>.86) col.lerp(g3,.7); D[n*3]=col.r;D[n*3+1]=col.g;D[n*3+2]=col.b; n++; }
-    grass.count=n; grass.instanceMatrix.needsUpdate=grass.instanceColor.needsUpdate=true; }
-  const all=[...kinds.flatMap(k=>[k.a,k.b,k.c]),bushM,grass,...far,farT]; let tx=1e9,tz=1e9,gx=1e9,gz=1e9;
-  const restore=touched=>{ for(const [m,i,s] of hidden){ m.setMatrixAt(i,s); touched.add(m); } hidden=[]; };
+      col.copy(g1).lerp(g2,h2); if(h>.86) col.lerp(g3,.7); D[n*3]=col.r;D[n*3+1]=col.g;D[n*3+2]=col.b; g.count++; }
+    for(const g of lawn) g.instanceMatrix.needsUpdate=g.instanceColor.needsUpdate=true; }
+  const all=[...kinds.flatMap(k=>[k.a,k.b,k.c]),bushM,farB,...far,farT]; let tx=1e9,tz=1e9,gx=1e9,gz=1e9;
   return {
     step(x,z){ let moved=false;
       gAt.value.set(x,z);
       if(Math.hypot(x-gx,z-gz)>5||Math.abs(GU.uSea.value-sea)>.03){ sea=GU.uSea.value; gx=x; gz=z; fillGrass(x,z); }
-      if(Math.hypot(x-tx,z-tz)>14){ tx=x; tz=z; moved=true; const touched=new Set(); restore(touched); for(const k of kinds) k.a.count=k.b.count=k.c.count=0; bushM.count=0; for(const m of simple) m.visible=false; treeKit.trunks.visible=false; far.forEach(m=>m.count=0); farT.count=0;
+      if(Math.hypot(x-tx,z-tz)>14){ tx=x; tz=z; moved=true; for(const k of kinds) k.a.count=k.b.count=k.c.count=0; bushM.count=farB.count=0; treeKit.bushMesh.visible=false; for(const m of simple) m.visible=false; treeKit.trunks.visible=false; far.forEach(m=>m.count=0); farT.count=0;
         for(const [d,t] of near(T,tg,x,z,FAR_R)){ const k=kinds[t.type], n=k.b.count;
           if(d>NEAR_R||n>=k.cap){ const m=far[simple.indexOf(t.mesh)], i=m.count; if(i<7000){ m.instanceMatrix.array.set(t.mesh.instanceMatrix.array.subarray(t.i*16,t.i*16+16),i*16); m.setColorAt(i,t.col); m.count=i+1; } const j=farT.count; if(j<12000){ farT.instanceMatrix.array.set(treeKit.trunks.instanceMatrix.array.subarray(t.ti*16,t.ti*16+16),j*16); farT.count=j+1; } continue; } E.set(0,hash2(t.x*9,t.z*9)*6.28,0); Q.setFromEuler(E); P.set(t.x,0,t.z); S.setScalar(t.s); M.compose(P,Q,S);
           const q=d<LITE_R?k.a:k.c, i=q.count; q.setMatrixAt(i,M); q.setColorAt(i,t.col); q.count=i+1; k.b.setMatrixAt(n,M); k.b.count=n+1; }
-        for(const [,b] of near(B,bg,x,z,NEAR_R*.6)){ const n=bushM.count; if(n>=700) break; E.set(0,hash2(b.x*9,b.z*9)*6.28,0); Q.setFromEuler(E); P.set(b.x,b.y,b.z); S.setScalar(b.s*1.3); M.compose(P,Q,S); bushM.setMatrixAt(n,M); bushM.setColorAt(n,b.col); bushM.count=n+1; hide(treeKit.bushMesh,b.i,touched); }
-        for(const m of [...touched,...all]){ m.instanceMatrix.needsUpdate=true; if(m.instanceColor&&all.includes(m)) m.instanceColor.needsUpdate=true; } }
-      for(const m of all) m.visible=m.count>0;
+        for(const b of gateWork.garden){ const n=bushM.count; if(n>=600||Math.hypot(b.x-x,b.z-z)>90) continue; E.set(0,hash2(b.x*9,b.z*9)*6.28,0); Q.setFromEuler(E); P.set(b.x,b.y,b.z); S.setScalar(b.s*1.3); M.compose(P,Q,S); bushM.setMatrixAt(n,M); bushM.setColorAt(n,b.col); bushM.count=n+1; }      // the round garden of Hall 1, only while walking
+        for(const [d,b] of near(B,bg,x,z,BUSH_FAR)){ const n=bushM.count; if(d>NEAR_R*.6||n>=700){ const i=farB.count; if(i>=2500) break; farB.instanceMatrix.array.set(treeKit.bushMesh.instanceMatrix.array.subarray(b.i*16,b.i*16+16),i*16); farB.setColorAt(i,b.col); farB.count=i+1; continue; } E.set(0,hash2(b.x*9,b.z*9)*6.28,0); Q.setFromEuler(E); P.set(b.x,b.y,b.z); S.setScalar(b.s*1.3); M.compose(P,Q,S); bushM.setMatrixAt(n,M); bushM.setColorAt(n,b.col); bushM.count=n+1; }
+        for(const m of all){ m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; } }
+      for(const m of all) m.visible=m.count>0; for(const m of lawn) m.visible=m.count>0;
       return moved; },
-    off(){ const t=new Set(); restore(t); for(const m of t) m.instanceMatrix.needsUpdate=true; for(const m of all) m.visible=false; for(const m of simple) m.visible=true; treeKit.trunks.visible=true; tx=gx=1e9; },
-    near:(x,z,r)=>near(T,tg,x,z,r).map(q=>q[1]), stats:()=>({trees:kinds.map(k=>k.a.count),mid:kinds.map(k=>k.c.count),far:far.map(m=>m.count),bushes:bushM.count,grass:grass.count}) };
+    off(){ for(const m of [...all,...lawn]) m.visible=false; for(const m of simple) m.visible=true; treeKit.trunks.visible=treeKit.bushMesh.visible=true; tx=gx=1e9; },
+    near:(x,z,r)=>near(T,tg,x,z,r).map(q=>q[1]), stats:()=>({trees:kinds.map(k=>k.a.count),mid:kinds.map(k=>k.c.count),far:far.map(m=>m.count),bushes:bushM.count,grass:lawn.reduce((a,g)=>a+g.count,0)}) };
 })();

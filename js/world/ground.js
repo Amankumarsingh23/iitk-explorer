@@ -40,6 +40,8 @@ const groundScan=(()=>{ const load=f=>new Promise(r=>new THREE.TextureLoader().l
   return Promise.race([Promise.all(['asphalt_04_diff_1k.jpg','withered_grass_diff_1k.jpg'].map(load)),new Promise(r=>setTimeout(r,12000,[]))]).then(([road,grass])=>road&&grass?{road,grass}:null); })();
 
 // Floor tiles of the hall corridors (js/explore/corridors.js), null if they do not arrive
+// plaster and concrete for walls seen from close by; null: the walls keep the older look
+const wallScan=Promise.race([Promise.all(['painted_plaster_wall','concrete_wall_008'].map(n=>new Promise(r=>new THREE.TextureLoader().load('assets/'+n+'_diff_1k.jpg',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()); r(t); },undefined,()=>r(null))))).then(([plaster,concrete])=>plaster&&concrete?{plaster,concrete}:null),new Promise(r=>setTimeout(r,12000,null))]);
 const hallScan=Promise.race([new Promise(r=>new THREE.TextureLoader().load('assets/floor_tiles_06_diff_1k.jpg',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()); r(t); },undefined,()=>r(null))),new Promise(r=>setTimeout(r,12000,null))]);
 
 // --- ground

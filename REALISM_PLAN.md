@@ -10,14 +10,14 @@ One task at a time. Each task is done in the work chat, its report goes back to 
 |---|---|---|---|---|
 | 1 | Light, shadows and colour | Done | 44 fps at k 0.75 (before: 45 at 0.75). Without the 60 fps limit, k 1: about 68 fps (before: 74) | Day brightness 0.51 to 0.39. Look: `js/explore/light.js`. Test: `python tools/views.py --out name`. Still under the 50 fps aim, as before |
 | 2 | Ground: roads, paths, grass | Done | 43.6 fps at k 0.75 (before: 44.1, same within the noise). Without the 60 fps limit, k 1: 75.9 (before: 67.5), 18 views | Streets while walking: `js/explore/street.js`, looks in `js/explore/surfaces.js`, scans in `assets/` (2.0 MB). Test: `--views main,ground`, `--season monsoon`. Still under the 50 fps aim. Most of the frame is now buildings and walls: split them into tiles in Task 3 |
-| 3 | Walls and windows | Waiting | | |
-| 4 | Building details | Waiting | | |
+| 3 | Walls and windows | Done | 46.0 fps at k 0.75 (before: 43.8). Without the 60 fps limit, k 1: 96.9 (before: 74.7), 18 views, charger in | Triangles per frame 1.79 million to 0.66 million: map meshes drawn in tiles (`js/explore/tiles.js`), lighter grass and far people. Blocks of Hall 1 with corridors: `js/explore/hall-blocks.js` (Halls 2 and 5 wait for photos). Other walls, glass and boundary walls: `js/explore/surfaces.js`. Test: `--views main,walls`. In normal play the graphics chip lowers its own speed, so fps stays under 50; compare versions only with the charger in |
+| 4 | Building details | Next | | |
 | 5 | Trees and plants | Waiting | | |
 | 6 | People | Waiting | | |
 | 7 | Camera and movement | Waiting | | |
 | 8 | Campus life and street details | Waiting | | |
 | 9 | Rain, puddles and night | Waiting | | |
-| 10 | Hall 1 from real photos | Started, needs photos | | Done early: start at the front gate, boundary wall with two gates, painted court. Also the academic area wall with its gates. Also walls and front gates for the other halls (not Hall 14), and the paths inside Hall 1. The rest waits for photos |
+| 10 | Hall 1 from real photos | Started, needs photos | | Done early: start at the front gate, boundary wall with two gates, painted court. Also the academic area wall with its gates. Also walls and front gates for the other halls (not Hall 14), and the paths inside Hall 1. From photos 10 to 13: front gate, SIS room, round garden, canteen, hall office (`js/explore/gates.js`), and SIS rooms at the other gates. The rest waits for photos |
 | 11 | Real campus sound | Needs recordings | | |
 | 12 | Final polish | Waiting | | |
 
@@ -55,6 +55,8 @@ Numbers in brackets are ideas from `make_it_realistic.txt`. "Ours" marks what th
 
 ### 3. Walls and windows (31, 38, 45, 54)
 - **From the photos (01, 02):** hall brick is deep maroon in tall panels inside a cream frame, windows set back with dark grilles. Halls 12 and newer look different. Boundary walls for the other halls, once their gates are known.
+- **Speed first:** split walls, roofs and `solids` into tiles. Also find out why normal play gives about 44 fps in every view at sharpness 0.75, while the same views reach 65 to 90 without the frame limit at sharpness 1.
+- **Also wrong in the pictures of 2027-01-01:** the library's ground floor glass and L20's windows are flat blue sheets, and the boundary wall bricks are too bright and too evenly outlined next to photo 08.
 - **Do:** scanned brick, plaster and concrete on all campus buildings; rain streaks and dust where they really collect; windows set into the wall with frames and grilles; dark rooms behind the glass, some lit in the evening.
 - **Done when:** a brick is brick-sized beside a person, and windows have depth when you walk past.
 

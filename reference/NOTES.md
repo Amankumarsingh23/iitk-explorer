@@ -13,14 +13,34 @@ The photos are in `reference/photos/`. They stay on this laptop (git ignores the
 | 06 wet footpath | Six-sided paving blocks, kerb, sign | 2, 8, 9 |
 | 07 hall basketball court | Court, hoop, floodlights | 2, 8 |
 | 08 hall boundary wall, wet | Brick wall with black growth | 3, 9 |
+| 09 Hall 2, B2 corridor | Corridor in front of the rooms | 3, 4, 10 |
+| 10 Hall 1 front gate from the road, night | Pillars with lamps, iron gates, railing, hoop, SIS room | 10 |
+| 11 SIS room of Hall 1, from inside | Guard room, board, tin roof, desks | 10 |
+| 12 Hall 1 garden and canteen front, night | Round road, hedge, lamp, canteen door | 10 |
+| 13 Hall 1 canteen from the side, night | Dark slits, canopy, link to the hall office | 10 |
 
 ## Hall blocks (01, 02)
-- Aman: the side looks the same for all halls, except the newly built ones from Hall 12 onward.
+- Aman (2027-01-01, corrects an earlier note that all halls before Hall 12 look alike): the hall colours already in the map are right. Maroon brick as in photos 01 and 02: Halls 1, 2 and 5. Light blue: Hall 3. Cream: Halls 7, 8, 9, 10, 11 and 14. Keep them.
 - Seen: three floors, flat roof with a plain cream band on top. Deep maroon painted brick in tall panels, not orange. Cream frame: full-height pillars between bays, thin bands at each floor.
 - Aman: photo 02 is Hall 2, which looks like Hall 1.
 - Seen, one bay: brick panel, recessed window with dark metal frame and grille, brick panel; cream panel under the window, small cream sunshade over it. Narrow dark slits beside the pillars. Cream drainpipe down the front, low cream plinth.
 - Seen: one part of the long side is nearly all brick with rows of small high windows (use unknown, ask).
 - Rain stains run down from the roof band.
+
+## Room blocks and their corridors (09)
+- Aman: a hall is divided into blocks, a block into floors, and every floor has rooms with a walking corridor in front. The corridor is open along one side. Photo 09 is Hall 2, block B2.
+- Aman (corrects the earlier note): in Hall 1 every corridor is on the same side, on your right as you stand in front of the gate (south). Each floor of a block has 16 rooms, with the bathrooms in the middle. Every room door has its own colour.
+- Aman: the blocks are joined to the front gate through paths and corridors, and cycles are ridden in the ground floor corridors.
+- Seen: thick square cream pillars, a low solid wall, a gap, a wide flat rail at waist height, a deep beam under the ceiling. Smooth dark grey cement floor with thin joints. Cream wall, blue-grey doors set back, a slatted vent above each. White ceiling.
+- In the game: `js/explore/hall-blocks.js`, walk mode only, Hall 1 only. Halls 2 and 5 are back to the look of the map until there are photos. Ground floor corridors can be walked and cycled; the upper floors can only be seen.
+
+## Front of Hall 1 (10 to 13)
+- Aman: **the map made by the friends is the truth. Do not change its buildings or add roads that are not real.** Only blocked entrances may be opened.
+- Aman: no road runs through the middle, between the blocks. The outer paths are right.
+- Aman: right at the gate is the room of the SIS guards, who handle entry and exit. Every entry and exit gate, hall or academic area, has such a room. The guards themselves come later.
+- Aman: just after the gate comes the round road with flowers, then the canteen. A road on each side of the canteen leads to the mess, one of them past the hall office.
+- Aman: coming from the gate, the hall office is on the left side of the canteen. The path behind the mess, near 5th Avenue, is real.
+- In the game: `js/explore/gates.js`, walk mode only. The roads are `front` in `js/world/hall-walls.js`. Gates 1 to 5 keep the guard rooms that the map already has.
 
 ## Boundary of every hall (08)
 - Aman: every hall is closed in by this wall, and only the front and back gates are open.
@@ -38,7 +58,7 @@ The photos are in `reference/photos/`. They stay on this laptop (git ignores the
 - On the map: both match entrance points already in `campus.json`, lying on the Hall 1 outline. Front: x -384.8, z 435.2 (west side; Saumya Sports is at -410, 440). Back: x -203.3, z 409.1 (east side, 5th Avenue; mess at -261, 432; PE ground at -117, 471).
 - The basketball court at -222, 362 is in the right place (Aman). Painted as in photo 07; hoops and floodlights are still missing.
 - The game now starts just outside the front gate, at -386, 435. Trees are kept out of both gateways.
-- Aman: paths connect the canteen and every block. In the game: `paths` of Hall 1 in `js/world/hall-walls.js`; the exact lines are a guess.
+- In the game: outer paths are `paths` of Hall 1 in `js/world/hall-walls.js`.
 
 - Aman: Gupta Shake opens straight onto 5th Avenue, it is not behind the wall. In the game the wall goes round the back of the shop.
 
@@ -78,4 +98,4 @@ The photos are in `reference/photos/`. They stay on this laptop (git ignores the
 Photos of both gates of Hall 1, the long front, a corridor, the courtyard, the signboard, the cycle stand, the mess, and where the basketball court is.
 
 ## Inside the hall corridors
-- In the game: `js/explore/corridors.js`, walk mode only. The corridor itself (pillars, roof, collisions) is still built in `js/landmarks/halls.js`. The look is a guess until there is a photo.
+- In the game: `js/explore/corridors.js`, walk mode only. The corridor itself (pillars, roof, collisions) is still built in `js/landmarks/halls.js`. Its pillars, roof and light marble are a guess; Aman is fine with the marble (2027-01-01).

@@ -11,7 +11,7 @@ const freeAt=(x,z)=>!blocked(x,z)&&!blocked(x+.5,z)&&!blocked(x-.5,z)&&!blocked(
 function findSpot(x,z){ for(let r=0;r<300;r+=3){ const n=Math.max(1,Math.round(r*1.6)); for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r; if(roadAt(px,pz)&&freeAt(px,pz)) return [px,pz]; } } return [x,z]; }
 const EYE=1.68+0.15, WALK_V=2.3, RUN_V=6.2, WALK_FOV=58, MAP_FOV=camera.fov;
 // where the explorer starts: [x, z, look-at x, look-at z]. 6th Avenue, just outside the front gate of Hall 1 (Saumya Sports is behind you)
-const START=[-386.2,435.2,-313,434];
+const START=[-386.2,433.4,-313,433];
 const hintEl=document.getElementById('hint'); const isTouch=matchMedia('(pointer:coarse)').matches; if(isTouch) document.body.classList.add('touch');
 function showHint(txt,ms=6500){ hintEl.textContent=txt; hintEl.classList.remove('gone'); clearTimeout(hintTimer); hintTimer=setTimeout(hideHint,ms); }
 function enterWalk(at){
@@ -24,7 +24,7 @@ function enterWalk(at){
   if(home) f.set(START[2]-x,0,START[3]-z).normalize();
   if(back) f.set(-Math.sin(back.yaw),0,-Math.cos(back.yaw));
   you.cam=0; you.gy=undefined; if(!you.ride||!back) you.h=Math.atan2(f.x,f.z); if(you.ride&&!back){ you.sp=0; }
-  wk.vx=wk.vz=0; EX.uEx.value=1; atmosDirty=true; groundMesh.position.y=-0.03; Object.assign(groundMesh.material,{polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:16}); street?.show(true); corridors?.show(true);
+  wk.vx=wk.vz=0; EX.uEx.value=1; atmosDirty=true; groundMesh.position.y=-0.03; Object.assign(groundMesh.material,{polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:16}); street?.show(true); corridors?.show(true); tiles.show(true);
   wk.on=true; wk.x=x; wk.z=z; wk.yaw=Math.atan2(-f.x,-f.z); wk.pitch=-0.04; wk.keys={}; wk.jx=wk.jy=0;
   const q1=new THREE.Quaternion().setFromEuler(new THREE.Euler(wk.pitch,wk.yaw,0,'YXZ'));
   wk.trans={t0:performance.now(),dur:2000,p0:camera.position.clone(),q0:camera.quaternion.clone(),p1:new THREE.Vector3(x,EYE,z),q1};
@@ -34,7 +34,7 @@ function enterWalk(at){
 }
 function exitWalk(noFly){
   if(!wk.on) return; wk.on=false; wk.trans=null; wk.look=null; if(document.pointerLockElement) document.exitPointerLock(); document.body.classList.remove('looking');
-  nature.off(); sound.stop(); EX.uEx.value=0; atmosDirty=true; groundMesh.position.y=-0.6; groundMesh.material.polygonOffset=false; street?.show(false); corridors?.show(false); camera.fov=MAP_FOV;
+  nature.off(); sound.stop(); EX.uEx.value=0; atmosDirty=true; groundMesh.position.y=-0.6; groundMesh.material.polygonOffset=false; street?.show(false); corridors?.show(false); tiles.show(false); camera.fov=MAP_FOV;
   controls.enabled=true; camera.near=3; camera.updateProjectionMatrix();
   document.body.classList.remove('walking'); document.getElementById('bWalk').classList.remove('on'); document.getElementById('walkTxt').textContent='Explore';
   const fx=-Math.sin(wk.yaw), fz=-Math.cos(wk.yaw);

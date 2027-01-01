@@ -67,6 +67,8 @@ const bInfo=[];
 // facade styles matched to photos (wall colour + frame/band details added later)
 const STY=STYLES.styles;   // building colours: edit data/styles.json
 const decos=[];
+// walking: hand-made parts that js/explore/hall-blocks.js replaces, as ranges of triangles, and the pillars of the covered walkways [x, z, first, last triangle]
+const walkSkip={walls:[],dg:[],glowW:[],glowS:[],glowF:[]}, corPosts=[];
 let _rSave=null;
 for(const b of data.buildings){
   if(b.hx&&_rSave===null) _rSave=R.st();
@@ -130,7 +132,9 @@ for(const b of data.buildings){
       }
     }
   }
-  if(st) decos.push({st,outer,H,floors,area,rings});
+  // the room blocks of Hall 1 have no name on the map, so they are picked by place. skin: 1 canteen, 2 hall office of Hall 1 (js/explore/gates.js). The outlines and heights stay those of the map
+  const blk=b.sty==='hall1'&&!b.n&&b.t==='dormitory'&&outer.every(([x,z])=>x>-385&&x<-204&&z>360&&z<515)?1:0, skin=b.n||b.sty!=='hall1m'?0:pip(-318,430,outer)?1:pip(-298,423,outer)?2:0;
+  if(st) decos.push({st,outer,H,floors,area,rings,blk:blk||skin});
   // solar panels on some big flat roofs
   if(!didHip && area>450 && t!=='house' && (b.sol!=null?(R(),b.sol):R()<0.4) && panels.length<5000)
     gridInPoly(rings,4.3,3.4,2.6,(x,z,ang)=>panels.push([x,z,H-0.65+0.45,ang,4,1.9]));
@@ -141,7 +145,7 @@ for(const b of data.buildings){
   oc.fillStyle='#fff'; ctxPoly(oc,rings); oc.fill('evenodd'); oc.lineWidth=5*pxPerM; oc.stroke();
   ac.fillStyle='#fff'; ac.beginPath(); for(const r of rings){ r.forEach((p,i)=>i?ac.lineTo(toAo(p[0]),toAo(p[1])):ac.moveTo(toAo(p[0]),toAo(p[1]))); ac.closePath(); } ac.fill('evenodd');
   const [cx,cz]=centroid(outer);
-  const bi={cx,cz,H,area,outer,w0,w1:wallG.p.length/3,r0,r1:roofG.p.length/3,cat:null,name:b.n?cleanName(b.n):null}; bInfo.push(bi);
+  const bi={cx,cz,H,area,outer,w0,w1:wallG.p.length/3,r0,r1:roofG.p.length/3,cat:null,name:b.n?cleanName(b.n):null,blk,skin}; bInfo.push(bi); if(blk||skin) walkSkip.walls.push([w0/3,wallG.p.length/9]);
   const svc=b.n&&/^(central store|security control room|electrical maintenance office|central ac plant|atmospheric monitoring station)/i.test(b.n);
   if(svc) labels.push({name:cleanName(b.n),short:cleanName(b.n).replace(/\s*\(.*\)$/,''),x:cx,z:cz,y:H+2,rank:Math.sqrt(area),tier:3.5,kind:'blk',cat:'civic',size:Math.sqrt(area)});
   else if(b.n && (!SKIP.test(b.n) || (/^Hall ?\d/i.test(b.n)&&!/gym/i.test(b.n)))){

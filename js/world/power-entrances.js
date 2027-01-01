@@ -45,8 +45,8 @@
   const doorMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x000000});
   const dm=new THREE.Mesh(doorG.build(),doorMat); dm.receiveShadow=true; scene.add(dm);
   nightHooks.push((n,k)=>{ doorMat.emissive.setRGB(1.0*k,0.72*k,0.38*k); });
-  for(const [g,e,f] of [[glowW,0xffcf8a,0.42],[glowS,0xfff0d0,1.6],[glowC,0x3f9fc8,0.2],[glowF,0xffb066,0.32]]){ if(!g.p.length) continue; const m=new THREE.MeshLambertMaterial({vertexColors:true,emissive:e,emissiveIntensity:0,side:THREE.DoubleSide});
-    const ms=new THREE.Mesh(g.build(),m); ms.receiveShadow=true; scene.add(ms); nightHooks.push(n=>{ m.emissiveIntensity=n*f; }); }
+  for(const [g,e,f] of [[glowW,0xffcf8a,0.42],[glowS,0xfff0d0,1.6],[glowC,0x3f9fc8,0.2],[glowF,0xffb066,0.32]]){ if(!g.p.length) continue; const nm=g===glowW?'glowW':g===glowS?'glowS':g===glowF?'glowF':''; const m=new THREE.MeshLambertMaterial({vertexColors:true,emissive:e,emissiveIntensity:0,side:THREE.DoubleSide});
+    const ms=new THREE.Mesh(g.build(),m); ms.name=nm; ms.receiveShadow=true; scene.add(ms); nightHooks.push(n=>{ m.emissiveIntensity=n*f; }); }
   nightHooks.push(n=>{ for(const m of waterMats){ m.roughness=0.06+0.5*n; m.envMapIntensity=1-0.6*n; m.metalness=0.1-0.1*n; } });
   addOverlay(flatD,null,12.2); }
 for(const l of (data.lanes||[])) labels.push({name:l.n,x:l.x,z:l.z,y:1.2,rank:0,tier:2.5,kind:'lane'});

@@ -16,13 +16,13 @@ const exNoise=(()=>{                      // one small repeating noise texture s
   const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter;
   t.generateMipmaps=true; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); t.needsUpdate=true; return t; })();
 // --- walk mode's ground: two scans, and a picture of the campus that says where the soil is dusty or worn and where leaves fall (street.js draws it)
-const GT=await groundScan;                                  // null: a scan did not arrive, so everything below keeps the older look
+const WT=await wallScan, GT=await groundScan;                                  // null: a scan did not arrive, so everything below keeps the older look
 const GM={N:2048,x:-1174,z:-854,data:null}, GU={tAs:{value:GT&&GT.road},tGr:{value:GT&&GT.grass},tMap:{value:null},uWet:{value:0},uSea:{value:.3}};      // uSea: how green the grass is, 0 to 1
 // add code to a material without losing what the map already added to it
 function exPatch(mat,tag,colour,light=''){ if(!mat||mat.userData.exTag) return; mat.userData.exTag=tag; const prev=mat.onBeforeCompile, key=prev.toString()+(mat.userData.soft?'soft':'');
-  mat.onBeforeCompile=(sh,r)=>{ prev.call(mat,sh,r); Object.assign(sh.uniforms,{uEx:EX.uEx,tEx:{value:exNoise},uSkyT:skyU.top,uSkyH:skyU.hor},GT?GU:{});
+  mat.onBeforeCompile=(sh,r)=>{ prev.call(mat,sh,r); Object.assign(sh.uniforms,{uEx:EX.uEx,tEx:{value:exNoise},uSkyT:skyU.top,uSkyH:skyU.hor},GT?GU:{},WT?{tPl:{value:WT.plaster},tCo:{value:WT.concrete}}:{});
     sh.vertexShader='varying vec3 vXw;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vXw=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vXw; uniform float uEx; uniform sampler2D tEx; uniform vec3 uSkyT,uSkyH;\n'+(GT?'uniform sampler2D tAs,tGr,tMap; uniform float uWet,uSea;\n':'')+sh.fragmentShader
+    sh.fragmentShader='varying vec3 vXw; uniform float uEx; uniform sampler2D tEx; uniform vec3 uSkyT,uSkyH;\n'+(GT?'uniform sampler2D tAs,tGr,tMap; uniform float uWet,uSea;\n':'')+(WT?'uniform sampler2D tPl,tCo;\n':'')+sh.fragmentShader
       .replace('#include <color_fragment>','#include <color_fragment>\n float exGlass=0., exW=0.; vec3 exN=normalize((vec4(cross(dFdx(vViewPosition),dFdy(vViewPosition)),0.)*viewMatrix).xyz);\n if(uEx>.001){'+colour+'}')
       .replace('#include <opaque_fragment>',light+'\n#include <opaque_fragment>'); };
   mat.customProgramCacheKey=()=>'ex-'+tag+key; mat.needsUpdate=true; }
@@ -116,56 +116,90 @@ const COURT2=`
 // wet ground mirrors a little of the sky at a low angle
 const WET2=`
   if(uWet*exW>.01){ float up=max(normalize(cameraPosition-vXw).y,0.); outgoingLight+=mix(uSkyH,uSkyT,up)*(.02+.42*pow(1.-up,5.))*uWet*exW; }`;
+// which way the wall runs: u in metres along it, v its height
+const WALL_UV='float an=floor(atan(exN.x,-exN.z)*50.9296+.5)/50.9296; vec2 t=vec2(cos(an),sin(an)); float u=dot(vXw.xz,t), v=vXw.y;';
+// Halls 1, 2 and 5: what js/explore/hall-blocks.js does not build (mess, canteen, pillars of the covered walkways) gets the same maroon paint
+const MAROON=[[-385,-204,362,512],[-577,-428,228,365],[-702,-574,335,520]].map(([a,b,c,d])=>`max(abs(vXw.x-(${((a+b)/2).toFixed(1)}))-${((b-a)/2).toFixed(1)},abs(vXw.z-(${((c+d)/2).toFixed(1)}))-${((d-c)/2).toFixed(1)})`).reduce((p,q)=>`min(${p},${q})`);
 const WALL_FX=`
   if(abs(exN.y)<.5){
-    float an=floor(atan(exN.x,-exN.z)*50.9296+.5)/50.9296; vec2 t=vec2(cos(an),sin(an)); float u=dot(vXw.xz,t), v=vXw.y;
-    float b=texture2D(tEx,vec2(u,v)/7.).r, g=texture2D(tEx,vec2(u,v)/.9).g, s=texture2D(tEx,vec2(u/9.,v/16.)).b;
+    ${WALL_UV}
+    float b=texture2D(tEx,vec2(u,v)/7.).r, g=texture2D(tEx,vec2(u,v)/.9).g, s=texture2D(tEx,vec2(u/3.3,v/19.)).b, k=texture2D(tEx,vec2(u+v*.2,v*.6)/43.).r;
     float red=smoothstep(2.0,3.0,diffuseColor.r/max(diffuseColor.g,.004))*(1.-exGlass)*step(.03,diffuseColor.r);
-    float rl=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,rl*vec3(1.95,.82,.52),red*.70*uEx);      // burnt clay, not paint red
-    vec2 q=vec2(u/.25,v/.085); float row=floor(q.y); q.x+=.5*mod(row,2.);
-    vec2 fw=max(fwidth(vec2(u/.25,v/.085)),vec2(.001)); vec2 f=fract(q); vec2 e=min(f,1.-f);
-    float mort=1.-smoothstep(.016,.028+fw.x,e.x)*smoothstep(.048,.085+fw.y,e.y);
+    float rl=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 paint=mix(rl*vec3(1.72,.74,.50),rl*vec3(1.10,.262,.242),step(${MAROON},0.)); diffuseColor.rgb=mix(diffuseColor.rgb,paint,red*.80*uEx);      // burnt clay, not paint red
+    vec2 q=vec2(u/.23,v/.075); float row=floor(q.y); q.x+=.5*mod(row,2.);      // real bricks: 23 x 7.5 cm with the joint
+    vec2 fw=max(fwidth(vec2(u/.23,v/.075)),vec2(.001)); vec2 f=fract(q); vec2 e=min(f,1.-f);
+    float mort=1.-smoothstep(.014,.030+fw.x,e.x)*smoothstep(.045,.10+fw.y,e.y);
     float near=1.-smoothstep(.3,.95,fw.y);
     float h=fract(sin(dot(vec2(floor(q.x),row),vec2(12.99,78.23)))*43758.5);
-    vec3 br=diffuseColor.rgb*(.72+.5*h); br=mix(br,vec3(.42,.37,.31),mort*.5);
+    vec3 br=diffuseColor.rgb*(.72+.46*h)*(.90+.22*g); br=mix(br,br*.55+vec3(.030,.026,.020),mort*.75);
     vec3 c=mix(diffuseColor.rgb*(.86+.26*b),br*(.84+.3*b),near*red);
-    vec3 pl=diffuseColor.rgb*(.80+.16*b+.10*g)*(1.-.16*smoothstep(.45,.95,s));      // plaster: stains and rain streaks
-    c=mix(pl,c,red);
+    ${WT?`float mx_=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)), cc=step((mx_-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/max(mx_,.01),.17), fr_=smoothstep(18.,75.,vFogDepth);      // grey paint: bare concrete, other paint: plaster
+    vec2 pu=vec2(u,v), px=dFdx(pu), py=dFdy(pu); float sc=mix(cc>.5?textureGrad(tCo,pu/2.7,px/2.7,py/2.7).g*4.25:textureGrad(tPl,pu/2.,px/2.,py/2.).g*2.72,1.,fr_*.8);
+    vec3 pl=diffuseColor.rgb*(.18+.82*sc)*(.84+.18*b)*mix(vec3(1.),vec3(.97,.95,.90),cc);`:'vec3 pl=diffuseColor.rgb*(.80+.16*b+.10*g);'}
+    float led=mod(v,3.3), un=.35+.65*smoothstep(1.9,.0,abs(led-1.0)*1.6)+.5*smoothstep(1.2,.0,3.2-led), wet=smoothstep(.50,.80,s)*smoothstep(.47,.66,k)*step(1.,v);      // rain streaks under sills and edges, on some stretches only
+    c=mix(pl,c,red); c*=mix(vec3(1.),vec3(.52,.50,.46),clamp(wet*un,0.,1.)*mix(.62,.35,red));
     float lo=1.-smoothstep(.0,1.25,v+(b-.5)*1.1), dl=dot(c,vec3(.3,.6,.1));          // foot of the wall: pale dust thrown up by rain, and a dark damp line under it
     c=mix(c,vec3(1.18,.98,.72)*(dl*.55+.045),lo*.55); c*=1.-.42*(1.-smoothstep(.0,.55,v+(g-.5)*.25+(b-.5)*.5));
     diffuseColor.rgb=mix(diffuseColor.rgb,c,uEx*(1.-exGlass));
+  } else if(vXw.y>cameraPosition.y+.1){                                  // seen from below: whitewashed concrete with a few damp stains
+    float b=texture2D(tEx,vXw.xz/5.).r, g=texture2D(tEx,vXw.xz/1.3).g, l=clamp(dot(diffuseColor.rgb,vec3(.3,.6,.1))*2.2,.28,.55); vec3 c=vec3(1.04,1.,.92)*l*(.84+.16*b+.10*g); c=mix(c,vec3(.17,.145,.105),smoothstep(.62,.85,b*.7+texture2D(tEx,vXw.zx/2.1).r*.35)*.35); exW=-1.;
+    diffuseColor.rgb=mix(diffuseColor.rgb,c,uEx);
   }`;
+// the ground under a roof is in the shade, so it does not throw up the green light of an open lawn
+const UNDER_LIGHT=`
+  if(exW<-.5&&uEx>.001){ vec3 ind=reflectedLight.indirectDiffuse; outgoingLight+=dot(ind,vec3(.3,.6,.1))*vec3(1.05,1.,.92)*1.5-ind; }`;
 // old outdoor brick: painted orange-red, with black-green growth in big patches, as on the real hall walls
 // windows close by: painted frame, middle post, grille bars, and a curtain in some of them. The places are those of windowTextures in js/core/textures.js
 const WINDOW_FX=`
-  { float wn=1.-smoothstep(16.,30.,vFogDepth); if(wn>.01){ vec2 cell=vMapUv*16., m=(fract(cell)-vec2(.5,.5156))*vec2(3.4,3.3), id=floor(cell), hs=vec2(1.0625,.877); vec2 d=hs-abs(m), fw=fwidth(vMapUv*16.)*3.4; float w=max(fw.x,fw.y), e=min(d.x,d.y);
-    if(e>-.07){ float h=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5), side=step(0.,m.x), cu=step(.62,fract(h*(7.3+side*5.1)))*step(.0,e);
+  { float wn=1.-smoothstep(16.,30.,vFogDepth); if(wn>.01){ vec3 wl0=vColor.rgb*.8; vec2 cell=vMapUv*16., m=(fract(cell)-vec2(.5,.5156))*vec2(3.4,3.3), id=floor(cell), hs=vec2(1.0625,.877); vec2 d=hs-abs(m), fw=fwidth(vMapUv*16.)*3.4; float w=max(fw.x,fw.y), e=min(d.x,d.y), rv=0.;
+    if(e>-.07){ if(e>0.){ vec3 R=normalize(vXw-cameraPosition), t3=vec3(-exN.z,0.,exN.x); float sg=dot(dFdx(vXw),t3)*dFdx(vMapUv.x)+dot(dFdy(vXw),t3)*dFdy(vMapUv.x)<0.?-1.:1.; m+=vec2(dot(R,t3)*sg,R.y)/max(-dot(R,exN),.08)*.22*wn; d=hs-abs(m); e=min(d.x,d.y); rv=smoothstep(0.,.015+w,-e); }      // the pane lies 22 cm behind the wall: what you see there is shifted, and past its edge you see the side of the opening
+      float h=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5), side=step(0.,m.x), cu=step(.62,fract(h*(7.3+side*5.1)))*step(.0,e);
       float fr=max(1.-smoothstep(.045,.05+w,abs(e+.01)),1.-smoothstep(.05,.055+w,abs(m.x))), x=abs(m.x); fr=max(fr,(1.-smoothstep(.016,.02+w,abs(x-.53)))*.9);
       float bar=(1.-smoothstep(.006,.008+w,abs(fract(m.y/.145)-.5)*.145))*(1.-smoothstep(.03,.07,w));
       vec3 gl=mix(vec3(.030,.040,.046),vec3(.20,.185,.15)*(.72+.28*sin(m.x*46.+h*9.)),cu*.55);
-      vec3 pt=vec3(.30,.27,.215); float k=max(fr,bar*.85)*step(-.07,e);
+      vec3 pt=vec3(.30,.27,.215); float k=max(fr,bar*.85)*step(-.07,e); if(rv>0.){ k=1.; pt=mix(pt,wl0*(abs(m.y)>hs.y?(m.y>0.?.42:.95):.62),rv); }
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(gl,pt,k),wn*(1.-uDim)); exGlass=mix(exGlass,(1.-k)*step(0.,e),wn); } } }`;
 const ALGAE_FX=`
-  { float u=vXw.x+vXw.z, v=vXw.y; float a=texture2D(tEx,vec2(u,v*1.5)/17.).r, b=texture2D(tEx,vec2(u+v*.3,v)/2.6).r, f=texture2D(tEx,vec2(u,v)/.6).g;
-    diffuseColor.rgb*=mix(vec3(1.),vec3(1.32,.92,.72),uEx);
-    float gr=smoothstep(.54,.70,a*.66+b*.34+f*.10+.10*(1.-abs(v-.75)))+.55*smoothstep(1.55,1.95,v+b*.35-.1)*smoothstep(.35,.7,b);
-    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.10,.15,.12)+vec3(.016,.023,.011)*(.4+f),min(gr,1.)*.90*uEx);
-    if(abs(exN.y)>.5) diffuseColor.rgb*=mix(vec3(1.),vec3(.42,.55,.55)*(.6+.6*b),uEx); }`;
+  if(abs(exN.y)<.5){ ${WALL_UV}
+    vec2 q=vec2(u/.23,v/.075); float row=floor(q.y); q.x+=.5*mod(row,2.); vec2 fw=max(fwidth(vec2(u/.23,v/.075)),vec2(.001)), f=fract(q), e=min(f,1.-f); float near=1.-smoothstep(.3,.95,fw.y), h=fract(sin(dot(vec2(floor(q.x),row),vec2(12.99,78.23)))*43758.5);
+    float b=texture2D(tEx,vec2(u,v)/6.1).r, f2=texture2D(tEx,vec2(u,v)/.7).g; vec2 o=mix(vec2(u,v),vec2((floor(q.x)+.5-.5*mod(row,2.))*.23,(row+.5)*.075),near*.75);      // the growth stops at the edges of bricks
+    float a=texture2D(tEx,vec2(o.x,o.y*1.4)/15.).r, a2=texture2D(tEx,vec2(o.x+o.y*.4,o.y)/2.3).r, jn=1.-smoothstep(.015,.04+fw.x,e.x)*smoothstep(.05,.13+fw.y,e.y);
+    vec3 c=vec3(.225,.074,.036)*(.72+.30*b+.22*f2)*mix(1.,.76+.44*h,near); c*=1.-.34*jn*near;                                     // paint over the joints: only a faint line is left
+    float up=smoothstep(1.95,1.25,v)*(.72+.28*smoothstep(-.1,.5,v)), gr=smoothstep(.47,.62,a*.58+a2*.34+f2*.10+.10*(up-.8)+(h-.5)*.05*near)*up; gr=max(gr,.6*smoothstep(1.62,1.95,v+a2*.3-.1)*smoothstep(.4,.7,a2));
+    c=mix(c,c*vec3(.13,.18,.17)+vec3(.015,.021,.013)*(.5+f2),gr*.92); c=mix(c,vec3(.085,.075,.045)*(.7+.6*f2),.60*(1.-smoothstep(.0,.32,v-.28*b)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,c,uEx);
+  } else diffuseColor.rgb*=mix(vec3(1.),vec3(.30,.38,.36),uEx);`;
+// plain panes (L20, the library and other hand-made buildings). vG: metres from the left and lower edge, width, height
+const PANE_FX=`
+  { float gl=step(.0005,vG.z)*step(vColor.r,vColor.b); if(gl>.5){ float L=vG.z, H=vG.w; vec2 fw=fwidth(vG.xy); float w=max(fw.x,fw.y), far=smoothstep(25.,90.,vFogDepth), n=max(1.,floor(L/1.25+.5)), p=L/n, x=abs(fract(vG.x/p+.5)-.5)*p, ed=min(min(vG.y,H-vG.y),min(vG.x,L-vG.x));
+    float fr=max(1.-smoothstep(.055,.06+w,ed),1.-smoothstep(.028,.033+w,x)); if(H>1.9) fr=max(fr,1.-smoothstep(.024,.029+w,abs(vG.y-min(H-.55,2.25)))); if(H>3.2) fr=max(fr,1.-smoothstep(.024,.029+w,abs(vG.y-1.02)));
+    vec3 R=normalize(vXw-cameraPosition), t3=vec3(-exN.z,0.,exN.x); float sg=dot(dFdx(vXw),t3)*dFdx(vG.x)+dot(dFdy(vXw),t3)*dFdy(vG.x)<0.?-1.:1.; vec3 r=vec3(dot(R,t3)*sg,R.y,max(-dot(R,exN),.03));
+    float ky=((r.y>0.?H+.25:-.05)-vG.y)/(r.y+(r.y>0.?1e-3:-1e-3)), kz=6.5/r.z, kk=min(ky,kz); vec3 hp=vec3(vG.xy,0.)+r*kk; float dp=1./(1.+hp.z*.42);
+    vec3 rm; if(kk==kz){ float sh=step(.5,fract(hp.x/2.6))*step(hp.y,2.1); rm=mix(vec3(.050,.046,.038),vec3(.060,.040,.026)*(.5+.8*fract(sin(floor(hp.x*9.)*7.7)*43.)),sh*(1.-far)); }      // a far wall with shelves
+    else if(r.y>0.){ rm=vec3(.10,.10,.092); rm+=vec3(.60,.58,.50)*step(abs(fract(hp.x/2.4)-.5),.045)*step(abs(fract(hp.z/2.2)-.5),.28)*(1.-far); } else rm=vec3(.060,.054,.046);
+    rm*=dp*1.25; float bl=step(.66,fract(sin(floor(vG.x/p)*12.9+floor(vXw.y/3.)*7.1+L)*4375.5))*step(H*.45,vG.y)*step(.0,1.9-H); rm=mix(rm,vec3(.13,.12,.10)*(.8+.25*sin(vG.y*90.)*(1.-far)),bl*.8);      // a few blinds half down
+    rm=mix(rm,vec3(.026,.030,.031),far); fr*=1.-.5*far; exFr=fr; exRm=mix(clamp(dot(rm,vec3(.3,.6,.1))*9.,.22,1.5),.75,far); diffuseColor.rgb=mix(diffuseColor.rgb,mix(rm,vec3(.085,.080,.072),fr),uEx*(1.-.35*uNightG)); exGlass=(1.-fr)*gl; } }`;
 const GLASS_LIGHT=`
   if(exGlass*uEx>.001){ vec3 V=normalize(cameraPosition-vXw); vec3 n=exN*sign(dot(exN,V)); vec3 r=reflect(-V,n);
     float fr=.16+.84*pow(1.-abs(dot(n,V)),4.); vec3 sk=mix(uSkyH,uSkyT,clamp(r.y*1.6,0.,1.));
     sk=mix(vec3(.10,.13,.09)*dot(uSkyH,vec3(.4)),sk,smoothstep(-.03,.10,r.y+.05*texture2D(tEx,vXw.xz/11.+vXw.y/9.).r));   // trees reflected low down, sky above
     outgoingLight+=sk*fr*.62*exGlass*uEx; }`;
+const paneNight={value:0}; nightHooks.push(n=>{ paneNight.value=n; });
+function panes(o){ const g=o.geometry, P=g.attributes.position.array, n=P.length/3, G=new Float32Array(n*4);      // every six corners are one upright pane: where on it is each corner?
+  for(let i=0;i+6<=n;i+=6){ let y0=1e9,y1=-1e9,a=i,b=i,d=0; for(let k=i;k<i+6;k++){ y0=Math.min(y0,P[k*3+1]); y1=Math.max(y1,P[k*3+1]); const e=Math.hypot(P[k*3]-P[i*3],P[k*3+2]-P[i*3+2]); if(e>d){ d=e; b=k; } } if(d<.05||y1-y0<.05) continue;
+    const ux=(P[b*3]-P[a*3])/d, uz=(P[b*3+2]-P[a*3+2])/d; for(let k=i;k<i+6;k++) G.set([(P[k*3]-P[a*3])*ux+(P[k*3+2]-P[a*3+2])*uz,P[k*3+1]-y0,d,y1-y0],k*4); }
+  g.setAttribute('aG',new THREE.BufferAttribute(G,4)); const m=o.material, prev=m.onBeforeCompile; m.onBeforeCompile=(sh,r)=>{ prev.call(m,sh,r); sh.uniforms.uNightG=paneNight; sh.vertexShader='attribute vec4 aG; varying vec4 vG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vG=aG;'); sh.fragmentShader='varying vec4 vG; uniform float uNightG;\n'+sh.fragmentShader; };
+  exPatch(m,'pane',PANE_FX,'if(uEx>.001) outgoingLight*=mix(1.,mix(.30+.75*exRm,.2,exFr),uNightG);'+GLASS_LIGHT); const inner=m.onBeforeCompile; m.onBeforeCompile=(sh,r)=>{ inner(sh,r); sh.fragmentShader=sh.fragmentShader.replace('float exGlass=0.,','float exFr=0., exRm=1., exGlass=0.,'); }; }
 { const byOrder={'1':['grass',GRASS_FX],'2':['grass',GRASS_FX],'3':['grass',GRASS_FX],'5.5':['grass',GRASS_FX],'4':['pave',PAVE_FX],'4.5':['pave',PAVE_FX],'5':['pave',PAVE_FX],'8':['pave',PAVE_FX],'10':['pave',PAVE_FX],'11':['road',ROAD_FX]};
   if(GT){ for(const k in byOrder) if(byOrder[k][0]==='grass') byOrder[k]=['grass',GRASS2]; byOrder['4']=['pave2',PAVE2,WET2]; byOrder['5']=['court2',COURT2,WET2]; }
   // (renderOrder is how ground.js and roads.js already tell these flat layers apart)
   scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh) return;
     if(o.name==='ground') exPatch(o.material,'grass',GT?GRASS2:GRASS_FX);
-    else if(o.name==='solids') exPatch(o.material,'solid',WALL_FX);
-    else if(o.name==='hallwall') exPatch(o.material,'hallwall',WALL_FX+ALGAE_FX);
-    else if(o.name==='glass') exPatch(o.material,'glass','exGlass=1.;',GLASS_LIGHT);
+    else if(o.name==='solids') exPatch(o.material,'solid',WALL_FX,UNDER_LIGHT);
+    else if(o.name==='hallwall') exPatch(o.material,'hallwall',ALGAE_FX);
+    else if(o.name==='glass'||o.name==='glowW') panes(o);
     else if(o.material.depthWrite===false&&!o.material.transparent&&byOrder[o.renderOrder]) exPatch(o.material,...byOrder[o.renderOrder]); });
   exPatch(treeKit.trees[0]?.mesh.material,'farleaf','{ float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); float gr=step(diffuseColor.r*1.1,diffuseColor.g); diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,l*vec3(1.0,1.0,.46),.55)*.62,uEx*gr); }');
-  exPatch(roofMat,'roof',WALL_FX);      // the low wall around flat roofs
+  exPatch(roofMat,'roof',WALL_FX,UNDER_LIGHT);      // the low wall around flat roofs
   exPatch(wallMat,'wall','exGlass=1.-smoothstep(.10,.30,sampledDiffuseColor.r); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.06,.07),exGlass*uEx*(1.-uDim));'+WINDOW_FX+WALL_FX,GLASS_LIGHT);
 }

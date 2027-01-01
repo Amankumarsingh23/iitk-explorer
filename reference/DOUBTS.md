@@ -16,13 +16,21 @@ Everything about the real campus that is still a guess in the game. Answer in an
 9. **Gates**: what do they look like? Now open iron gates between brick pillars, 6.4 m wide at the front of Hall 1 and 4.6 m at the back. Is there a guard room or a name board?
 
 ## Hall 1
-10. **Paths**: where exactly do they run between the gates, the canteen, the mess and the blocks?
 11. **Basketball court**: one corner touches the block beside it. Which of the two is off?
-19. **Corridors**: what is the floor really made of, and which colour? Now light marble tiles of 60 cm with a dark border, a whitewashed ceiling with beams, and tube lights, in all halls with such a corridor. No photo yet.
-20. **Windows of the blocks**: are the frames cream, with flat horizontal bars? Now so on all buildings, seen from close by.
+19. **Main corridor to the mess**: what do its pillars, ceiling and floor look like? Now light marble tiles of 60 cm, a whitewashed ceiling with beams, and tube lights. The corridors in front of the rooms have the dark cement of photo 09.
+20. **Windows of the other buildings**: are the frames cream, with flat horizontal bars? Now so everywhere except the blocks of Halls 1, 2 and 5, which have dark frames as in photo 01.
+
+21. **Blocks of Halls 2 and 5**: which side has the corridor, and how many rooms are on a floor? They show the look of the map until this is known. Is the corridor in Hall 1 about 2.2 m wide?
+22. **Ends of the blocks**: now plain brick in a cream frame. Are there stairs or windows?
+23. **Mess, canteen and covered walkways of Halls 1, 2 and 5**: are they the same maroon as the blocks? Now yes.
+25. **Hall office**: it is on the left of the canteen (Aman). Is there an open passage beside it to the corridor and the mess, as now? And where is the door of the mess?
+27. **Canteen of Hall 1**: the map makes it 27 m wide and about as high as two floors; on photos 12 and 13 it looks smaller. Is the map right? Now as on the map.
+28. **Round garden**: how big is it, and which flowers grow there? Now about 19 m across.
+29. **Stairs of the blocks**: where are they? The upper floors cannot be reached yet.
+26. **SIS rooms of the other gates**: they copy the one of Hall 1. Where does each really stand?
 
 ## Hall 2
-12. **Photo 02**: what is the part that is almost all brick with small high windows? Bathrooms or stairs?
+12. **Photo 02**: is the part with small high windows the bathrooms? In Hall 1 it is now drawn so, in the middle of each block.
 
 ## Courts
 13. Are the basketball courts blue, green and maroon in most halls, as in photo 07? All 15 are painted so, only the one in the photo is certain.

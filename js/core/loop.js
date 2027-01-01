@@ -38,7 +38,7 @@ function frame(now){
     clampTarget();
   }
   crowd.step(dt,you);
-  if(wk.on){ const cx=camera.position.x, cz=camera.position.z; street?.step(cx,cz); if(nature.step(wk.x,wk.z)) shadowDirty=true;
+  if(wk.on){ const cx=camera.position.x, cz=camera.position.z; street?.step(cx,cz); tiles.step(cx,cz); if(nature.step(wk.x,wk.z)) shadowDirty=true;
     if(Math.hypot(cx-shAt.x,cz-shAt.z)>12) shadowDirty=true; if(shadowDirty) shAt.set(cx,0,cz); mini.step(now,wk.x,wk.z,wk.yaw); }
   else if(dirty) shadowDirty=true;
   updateSun();
@@ -70,7 +70,7 @@ requestAnimationFrame(frame);
 flyTo(HOME_T,HOME_OFF,3200); const homeFly=fly; startScreen();
 requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(fly===homeFly) fly.t0=performance.now(); }));
 T_.ready=performance.now(); window.__ready=true;
-window.__api={sharp,crowd,you,places,useBike,sound,AIR,solid,nature,surfAt,shAt,EX,street,corridors,renderer,startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
+window.__api={gateWork,hallBlocks,tiles,sharp,crowd,you,places,useBike,sound,AIR,solid,nature,surfAt,shAt,EX,street,corridors,renderer,startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
   setTime:(h)=>{ live=false; timeAnim=null; simMs=istDay0(simMs)+h*3600000; atmosDirty=true; },
   setWeather:(w)=>{ weather=w; Object.assign(wxCur,{...WX[w],gc:C(WX[w].gc),cc:C(WX[w].cc)}); atmosDirty=true; },
   setSeason:(s)=>{ seasonMode=s; const S=SEASONS[curSeason()]; SEA.grassMul.value.set(...S.gm); SEA.leafMul.value.set(...S.lm); SEA.dry.value=S.dry; GU.uSea.value=S.green; SEA.turn.value=S.turn; SEA.bloom.value=S.bloom; SEA.turnA.value.set(S.ta); SEA.turnB.value.set(S.tb); atmosDirty=true; },

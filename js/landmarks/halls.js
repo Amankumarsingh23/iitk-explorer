@@ -1,7 +1,7 @@
 // Hostels: hall facades and name boards, Hall 12/13 entrances, hall corridors and cycle stands, night lights on the halls, Visitor Hostel.
 // ---- Hall 1: red brick with white balconies;  Hall 3: white frame with light-blue tile panels;  Hall 10 / 11: light beige with a slim roof pergola
-for(const o of decos){ if(o.st!==STY.hall1&&o.st!==STY.hall3&&o.st!==STY.hall10) continue; const es=edges(o.outer), fl=Math.max(1,Math.round((o.H-0.7)/3.3));
-  if(o.st===STY.hall1){ for(const e of es.filter(q=>q.L>14)) { const n=Math.max(1,Math.round(e.L/7.2)); for(let f=1;f<fl;f++) for(let k=0;k<n;k++) bx(e,(k+0.5)*e.L/n,0.65,2.6,1.3,f*3.3-0.15,1.15,C('#f1eee8')); } }
+for(const o of decos){ if(o.st!==STY.hall1&&o.st!==STY.hall3&&o.st!==STY.hall10) continue; const es=edges(o.outer), fl=Math.max(1,Math.round((o.H-0.7)/3.3)), skip0=dg.p.length/9;
+  if(o.st===STY.hall1){ for(const e of es.filter(q=>q.L>14)) { const n=Math.max(1,Math.round(e.L/7.2)); for(let f=1;f<fl;f++) for(let k=0;k<n;k++) bx(e,(k+0.5)*e.L/n,0.65,2.6,1.3,f*3.3-0.15,1.15,C('#f1eee8')); } if(o.blk) walkSkip.dg.push([skip0,dg.p.length/9]); }
   else if(o.st===STY.hall3){ const bl=C('#b6cad9'); for(const e of es) if(e.L>4){ const n=Math.max(1,Math.round(e.L/4.2)); for(let f=0;f<fl;f++) for(let k=0;k<n;k++){ const t=(k+0.5)*e.L/n, hw=e.L/n/2-0.35; cl(e,t-hw,t+hw,f*3.3+0.25,f*3.3+1.05,bl,0.08); } } }
   else { const lt=C('#ece2cf'); for(const e of es.filter(q=>q.L>16).sort((p,q)=>q.L-p.L).slice(0,2)){ const n=Math.max(2,Math.round(e.L/9.2)); for(let k=0;k<=n;k++) bx(e,e.L*k/n,0.3,0.35,0.35,o.H-0.7,2.0,lt); band(e,o.H+1.1,0.22,0.3,0.35,lt); band(e,o.H+1.1,0.22,1.4,0.22,lt); } } }
 
@@ -31,7 +31,7 @@ for(const [x0,x1,z0,z1,lv,kind,g0,g1] of (window.__h13cor||[])){ const cr=C('#ef
     const SS=STY[g0]||STY.hallB, wc=C(SS.wall), H=g1||3.4, pc=wc, rf=C('#aaa69e').lerp(wc,0.12), fa=wc.clone().multiplyScalar(0.8), ex=w>d, L=ex?w:d, Wd=ex?d:w, n=Math.max(1,Math.round(L/3.6));
     box(dg,mx,mz,w,d,0,0.12,0,C('#b9b3a8')); box(dg,mx,mz,w+0.3,d+0.3,H,0.3,0,rf);
     if(ex){ for(const z of [z0,z1]) box(dg,mx,z,w+0.3,0.18,H-0.25,0.55,0,fa); } else { for(const x of [x0,x1]) box(dg,x,mz,0.18,d+0.3,H-0.25,0.55,0,fa); }
-    for(let i=0;i<=n;i++){ const a=-L/2+0.25+(L-0.5)*i/n; for(const s of [-1,1]){ const o=s*(Wd/2-0.25); ex?box(dg,mx+a,mz+o,0.35,0.35,0,H,0,pc):box(dg,mx+o,mz+a,0.35,0.35,0,H,0,pc); } }
+    for(let i=0;i<=n;i++){ const a=-L/2+0.25+(L-0.5)*i/n; for(const s of [-1,1]){ const o=s*(Wd/2-0.25), p=ex?[mx+a,mz+o]:[mx+o,mz+a], t0=dg.p.length/9; box(dg,...p,0.35,0.35,0,H,0,pc); corPosts.push([...p,t0,dg.p.length/9]); } }
     for(let a=-L/2+2;a<L/2-1;a+=4.5) ex?box(glowS,mx+a,mz,0.9,0.18,H-0.06,0.05,0,C('#fff1d6')):box(glowS,mx,mz+a,0.18,0.9,H-0.06,0.05,0,C('#fff1d6'));
     box(glowF,mx,mz,w-0.6,d-0.6,0.13,0.01,0,C('#b9b3a8'));
     for(let a=-L/2+2;a<L/2;a+=3) markOcc(ex?mx+a:mx,ex?mz:mz+a,Math.max(2.5,Wd/2+1)); continue; }
@@ -53,10 +53,11 @@ for(const [x0,x1,z0,z1,lv,kind,g0,g1] of (window.__h13cor||[])){ const cr=C('#ef
   for(let a=-L/2+2;a<L/2;a+=4) markOcc(ex?mx+a:mx,ex?mz:mz+a,3.2); }
 
 // ---- night life on the halls: the stairwell windows stay lit all night, a light over each block's door
-for(const b of bInfo){ if(!b.name||b.H<8||!/^(Hall|Girls Hall|GH|Hall of Residence)/i.test(b.name)||/Mess|Canteen|Laundry|Gym|TV|Office|Room/i.test(b.name)) continue;
+for(const b of bInfo){ if(!b.name||b.H<8||!/^(Hall|Girls Hall|GH|Hall of Residence)/i.test(b.name)||/Mess|Canteen|Laundry|Gym|TV|Office|Room/i.test(b.name)) continue; const G0={dg,glowW,glowS,glowF}, t0=Object.entries(G0).map(([k,g])=>[k,g.p.length/9]);
   const es=edges(b.outer).filter(e=>e.L>5); if(!es.length) continue; const lg=es.slice().sort((p,q)=>q.L-p.L)[0], sh=es.slice().sort((p,q)=>p.L-q.L)[0];
   for(const e of (lg.L>45?[sh,lg]:[sh])){ const t=e===lg?e.L*0.5:e.L/2; quad(glowW,e.at(t+0.7,0.14),e.at(t-0.7,0.14),1.2,b.H-1.3,C('#e9d6b4')); for(let y=3.3;y<b.H-1;y+=3.3) bx(e,t,0.18,1.7,0.08,y-0.15,0.18,C('#c9c2b4')); }
-  { const t=lg.L*0.5; bx(lg,t+(lg.L>45?2.6:0),0.3,0.6,0.25,2.9,0.08,C('#fff1d6')); const [x,z]=lg.at(t+(lg.L>45?2.6:0),0.3); box(glowS,x,z,0.5,0.2,2.86,0.04,0,C('#fff1d6')); box(glowF,x+lg.nx*1.2,z+lg.nz*1.2,3.2,3.2,0.03,0.01,0,C('#b9b3a8')); } }
+  { const t=lg.L*0.5; bx(lg,t+(lg.L>45?2.6:0),0.3,0.6,0.25,2.9,0.08,C('#fff1d6')); const [x,z]=lg.at(t+(lg.L>45?2.6:0),0.3); box(glowS,x,z,0.5,0.2,2.86,0.04,0,C('#fff1d6')); box(glowF,x+lg.nx*1.2,z+lg.nz*1.2,3.2,3.2,0.03,0.01,0,C('#b9b3a8')); }
+  if(b.blk) for(const [k,i] of t0) walkSkip[k].push([i,G0[k].p.length/9]); }
 
 // ---- Visitor Hostel (from the videos): beige exposed-concrete blocks with stair towers topped by open pergola crowns,
 //      and a big slatted concrete pergola over the forecourt

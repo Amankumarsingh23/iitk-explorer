@@ -4,6 +4,7 @@
   python tools/views.py --out after --only day       only the 9 AM pictures (or --only mood)
   python tools/views.py --out x --views hall1,cars   only some views
   python tools/views.py --out x --views ground       close looks at road edge, footpath, lawn, junction... (main,ground: all of them)
+  python tools/views.py --out x --views walls        hall fronts, library glass, L20, boundary wall (main,walls: both)
   python tools/views.py --out x --season monsoon     another season (winter, summer, monsoon, autumn)
   python tools/views.py --out x --quick              pictures only, about 20 s; fps is not reliable here
   python tools/views.py --out x --uncapped           no 60 fps limit: shows the real cost of a change (no pictures, sharpness held at 1)
@@ -11,6 +12,7 @@
 
 Needs: pip install playwright pillow, and Google Chrome. Pictures go to tools/shots/<out>/ (kept out of git).
 bright: average brightness 0 to 1. white: part of the picture that is pure white. dark: part darker than 0.2. p5/p95: darkest and brightest 5 %.
+tris, calls: thousands of triangles and draw calls in one frame; tris_sh, calls_sh: in a frame that also redraws the shadows.
 k: picture sharpness that the game chose to hold its speed (0.75 to 1). Close other heavy programs before comparing fps."""
 import argparse, functools, http.server, json, pathlib, threading, time
 from PIL import Image
@@ -75,6 +77,18 @@ EXTRA = {                                                          # only when n
     'gh6': dict(at=(-10, 976), to=(-18, 964), pitch=-.03),
     'parked':   dict(at=(-180.5, 399), to=(-184, 392), pitch=-.22),
 }
+WALLS = {                                                          # walls and windows: --views walls
+    'front01':  dict(at=(-334, 513), to=(-334.5, 499), pitch=.16),              # Hall 1 block, stands like photo 01
+    'block02':  dict(at=(-466, 393), to=(-470, 358), pitch=.05),                # Hall 2 Block E, stands like photo 02
+    'block1':   dict(at=(-318, 386), to=(-338, 396), pitch=.10),  
+    'beside':   dict(at=(-330, 502.6), to=(-336, 499.4), pitch=.02),            # along a hall wall, for the depth of the windows
+    'libglass': dict(at=(-104, 121), to=(-84, 110), pitch=.02),
+    'l20win':   dict(at=(-62, 300), to=(-47, 282), pitch=.10),
+    'wall08':   dict(at=(-231, 314.9), to=(-237, 312.6), pitch=-.05),            # stands like photo 08
+    'gal1':     dict(at=(-334, 482), to=(-322, 491), pitch=.08),                # the corridor side of a Hall 1 block
+    'gal2':     dict(at=(-356, 403.0), to=(-320, 402.5), pitch=-.04),           # inside its ground floor corridor, stands like photo 09
+    'gal3':     dict(at=(-377, 403.0), to=(-340, 402.6), pitch=-.02),           # the path that leads into it
+}
 MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
 MOOD_VIEWS = ['hall1', 'cycling', 'cars', 'corridor']
 
@@ -85,6 +99,9 @@ GO = '''v=>{ const A=__api, w=A.wk, y=A.you; document.body.classList.toggle('sho
   w.x=v.at[0]; w.z=v.at[1]; w.yaw=Math.atan2(-(v.to[0]-w.x),-(v.to[1]-w.z)); w.pitch=v.pitch; y.h=w.yaw+Math.PI; w.vx=w.vz=0; w.keys={};
   if(v.group) A.crowd.G.slice(0,3).forEach((g,i)=>{ g.pi=995; g.s=[6,2,10][i]; g.dir=1; g.n=[4,2,3][i]; g.kx=null; }); }'''
 FPS = '''ms=>new Promise(r=>{ let n=0,t0=0,l=0,bad=0; const f=t=>{ if(!t0) t0=t; else { n++; if(t-l>34) bad++; } l=t; if(t-t0<ms) requestAnimationFrame(f); else r([n*1000/(t-t0),bad]); }; requestAnimationFrame(f); })'''
+
+# thousands of triangles and the number of draw calls in one frame: with the shadows redrawn, and without
+TRIS = '''()=>new Promise(r=>{ const R=__api.renderer, I=R.info.render, o=[]; R.info.autoReset=false; let k=0; const f=()=>{ if(k) o.push(Math.round(I.triangles/1000),I.calls); if(k===2){ R.info.autoReset=true; r(o); return; } R.info.reset(); if(k===0) R.shadowMap.needsUpdate=true; k++; requestAnimationFrame(f); }; requestAnimationFrame(f); })'''
 
 def numbers(path):
     im = Image.open(path).convert('RGB'); n = im.width * im.height
@@ -100,7 +117,7 @@ def numbers(path):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='now'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--only', choices=['day', 'mood'])
     ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); ap.add_argument('--season', default=''); a = ap.parse_args()
-    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else VIEWS if v == 'main' else [v])] or list(VIEWS)
+    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else VIEWS if v == 'main' else [v])] or list(VIEWS)
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
         def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
@@ -117,7 +134,7 @@ def main():
         if a.uncapped: pg.evaluate("Object.defineProperty(__api.sharp,'t',{get:()=>0,set(){}})")      # hold the sharpness at 1, so that two runs draw the same number of pixels
         def shot(name, settle=1500, secs=a.secs):
             if a.quick: settle, secs = 450, .2
-            pg.wait_for_timeout(settle); fps, bad = pg.evaluate(FPS, secs * 1000); k = pg.evaluate('__api.sharp.k'); r = dict(view=name, fps=round(fps, 1), slow=bad, k=k, lite=pg.evaluate('__api.lite()'))
+            pg.wait_for_timeout(settle); fps, bad = pg.evaluate(FPS, secs * 1000); k = pg.evaluate('__api.sharp.k'); r = dict(view=name, fps=round(fps, 1), slow=bad, k=k, lite=pg.evaluate('__api.lite()')); t = pg.evaluate(TRIS); r.update(tris=t[2], calls=t[3], tris_sh=t[0], calls_sh=t[1])
             if not a.uncapped: f = out / f'{name}.png'; pg.screenshot(path=str(f)); r.update({q: round(v, 3) for q, v in numbers(f).items()})
             rows.append(r); print('  '.join(f'{q} {v}' for q, v in r.items()), flush=True)
         if a.season: pg.evaluate('s=>__api.setSeason(s)', a.season)
@@ -127,15 +144,16 @@ def main():
         pg.evaluate("document.getElementById('goPlay').click()"); pg.wait_for_timeout(300)
         if a.only != 'mood':
             for v in pick:
-                if (q := VIEWS.get(v) or GROUND.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
+                if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
         if a.only != 'day' and not a.uncapped:
             for m, (h, w) in MOODS.items():
                 pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w])
                 for v in MOOD_VIEWS:
-                    if v in pick: pg.evaluate(GO, VIEWS.get(v) or EXTRA[v]); shot(f'{v}-{m}', 1200, 1)
+                    if v in pick: pg.evaluate(GO, VIEWS.get(v) or WALLS.get(v) or EXTRA[v]); shot(f'{v}-{m}', 1200, 1)
         b.close()
     (out / 'numbers.json').write_text(json.dumps(rows, indent=1)); day = [r for r in rows if '-' not in r['view'] and 'bright' in r]
     if day: print(f"day average: bright {sum(r['bright'] for r in day)/len(day):.3f}  fps {sum(r['fps'] for r in day)/len(day):.1f}  k {sum(r['k'] for r in day)/len(day):.2f}")
+    if rows: print(f"all {len(rows)} views: fps {sum(r['fps'] for r in rows)/len(rows):.1f}  k {sum(r['k'] for r in rows)/len(rows):.2f}  tris {sum(r['tris'] for r in rows)/len(rows):.0f}k  with shadows {sum(r['tris_sh'] for r in rows)/len(rows):.0f}k")
     print('console errors:', errors or 'none'); print(f'{time.time()-T:.0f} s, pictures in {out}')
 
 if __name__ == '__main__': main()

@@ -35,7 +35,7 @@ let lampGlow, lampHeads, lampPools, poolMat, headMat;
     P.set(l[0],h,l[1]); S.set(1,1,1); M.compose(P,Q,S); lampHeads.setMatrixAt(i,M);
     const ps=small?8:13; P.set(l[0],0.3,l[1]); S.set(ps,1,ps); M.compose(P,Q,S); lampPools.setMatrixAt(i,M);
     gp[i*3]=l[0]; gp[i*3+1]=h-0.2; gp[i*3+2]=l[1]; });
-  poles.castShadow=true; scene.add(poles,lampHeads,lampPools);
+  poles.castShadow=true; poles.userData.far=450; lampHeads.userData.far=900; scene.add(poles,lampHeads,lampPools);      // far: js/explore/tiles.js
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(gp,3));
   lampGlow=new THREE.Points(g,new THREE.PointsMaterial({map:glowTexture(),size:7,sizeAttenuation:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
   lampGlow.renderOrder=14; scene.add(lampGlow);

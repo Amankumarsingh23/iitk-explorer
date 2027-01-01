@@ -7,12 +7,12 @@ const solid=(()=>{ const CELL=4, G=new Map(), seen=new Set(), key=(i,j)=>i*4096+
   const circle=(x,z,r)=>{ S.push([x,z,x,z,r]); put(x-r,z-r,x+r,z+r,S.length-1); circles++; };
   // long pieces are cut up, and the bits lying on a road or path are left open: that is where the gate is
   const open=(ax,az,bx,bz)=>{ const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/1.5)); for(let i=0;i<n;i++){ const a=i/n,b=(i+1)/n,m=(a+b)/2; if(surfAt(ax+(bx-ax)*m,az+(bz-az)*m)&8) continue; seg(ax+(bx-ax)*a,az+(bz-az)*a,ax+(bx-ax)*b,az+(bz-az)*b); } };
-  for(const b of bInfo) b.outer.forEach((p,i)=>{ const q=b.outer[(i+1)%b.outer.length]; seg(p[0],p[1],q[0],q[1]); });
+  for(const b of bInfo) if(b.blk&&hallBlocks) for(const s of hallBlocks.segs(b)) seg(...s); else if(!b.skin) b.outer.forEach((p,i)=>{ const q=b.outer[(i+1)%b.outer.length]; seg(p[0],p[1],q[0],q[1]); });
   for(const a of data.areas) if(a.t==='water') for(const r of a.r.map(toPts)) r.forEach((p,i)=>{ const q=r[(i+1)%r.length]; open(p[0],p[1],q[0],q[1]); });
-  const p=dg.p; for(let i=0;i<p.length;i+=9){ const y0=Math.min(p[i+1],p[i+4],p[i+7]), y1=Math.max(p[i+1],p[i+4],p[i+7]); if(y0>1.6||y1<.55) continue;
+  const p=dg.p, gone=new Uint8Array(p.length/9); if(hallBlocks) for(const [a,b] of walkSkip.dg) gone.fill(1,a,b); for(let i=0;i<p.length;i+=9){ if(gone[i/9]) continue; const y0=Math.min(p[i+1],p[i+4],p[i+7]), y1=Math.max(p[i+1],p[i+4],p[i+7]); if(y0>1.6||y1<.55) continue;
     let bi=0,bl=-1; for(let k=0;k<3;k++){ const a=i+k*3,b=i+(k+1)%3*3,l=(p[a]-p[b])**2+(p[a+2]-p[b+2])**2; if(l>bl){ bl=l; bi=k; } } if(bl<.0025) continue;
     const a=i+bi*3,b=i+(bi+1)%3*3; open(p[a],p[a+2],p[b],p[b+2]); }
-  for(const [ax,az,bx,bz] of hallWall.runs){ const l=Math.hypot(bx-ax,bz-az), ox=-(bz-az)/l*.12, oz=(bx-ax)/l*.12; for(const s of [1,-1]) seg(ax+ox*s,az+oz*s,bx+ox*s,bz+oz*s); } for(const s of hallWall.leaves) seg(...s);   // hall boundary walls and their open gates
+  for(const [ax,az,bx,bz] of hallWall.runs){ const l=Math.hypot(bx-ax,bz-az), ox=-(bz-az)/l*.12, oz=(bx-ax)/l*.12; for(const s of [1,-1]) seg(ax+ox*s,az+oz*s,bx+ox*s,bz+oz*s); } for(const s of hallWall.leaves) seg(...s); for(const s of gateWork.segs) seg(...s);   // hall boundary walls and their open gates
   seen.clear();
   for(const c of cars){ const ux=Math.cos(c[2]),uz=Math.sin(c[2]); for(const k of [-1.3,0,1.3]) circle(c[0]+ux*k,c[1]+uz*k,.9); }
   for(const t of treeKit.trees) circle(t.x,t.z,.3*t.s);

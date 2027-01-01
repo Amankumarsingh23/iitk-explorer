@@ -1,6 +1,6 @@
 // Facade details for every styled building: concrete frames, floor bands, balcony stripes, awnings.
 // facade details: concrete frames, floor bands, balcony stripes, awnings
-for(const o of decos){ if(!o.st) continue; const st=o.st, outer=o.outer, H=o.H;
+for(const o of decos){ if(!o.st) continue; const skip0=dg.p.length/9, st=o.st, outer=o.outer, H=o.H;
   const fr=st.frame?C(st.frame):null, stp=st.stripe?C(st.stripe):null, aw=st.awn?C(st.awn):null, bd=st.band?C(st.band):null;
   const bay=st.bay||4.5, fl=Math.max(1,Math.round((H-0.7)/3.3)); let longest=null;
   for(let i=0;i<outer.length;i++){ const a=outer[i],b=outer[(i+1)%outer.length]; const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz); if(L<1.5) continue;
@@ -13,4 +13,5 @@ for(const o of decos){ if(!o.st) continue; const st=o.st, outer=o.outer, H=o.H;
     if(stp) for(let k=1;k<=fl;k++){ const [x,z]=at(L/2,0.5); box(dg,x,z,L,0.3,k*3.3-2.3,0.7,ang,stp); }
     if(aw&&L>2.5){ const [x,z]=at(L/2,1.0); box(dg,x,z,L-0.4,2.0,2.7,0.18,ang,aw); }
     if(bd){ const [x,z]=at(L/2,0.15); box(dg,x,z,L,0.3,H-1.7,1.0,ang,bd); } }
-  if(st.doors&&longest){ const {a,ux,uz,nx,nz,ang,L}=longest; const n=Math.min(3,Math.floor(L/5)); for(let k=0;k<n;k++){ const t=L*(k+1)/(n+1); box(dg,a[0]+ux*t+nx*0.12,a[1]+uz*t+nz*0.12,3.4,0.25,0,3.8,ang,C(st.doors)); } } }
+  if(st.doors&&longest){ const {a,ux,uz,nx,nz,ang,L}=longest; const n=Math.min(3,Math.floor(L/5)); for(let k=0;k<n;k++){ const t=L*(k+1)/(n+1); box(dg,a[0]+ux*t+nx*0.12,a[1]+uz*t+nz*0.12,3.4,0.25,0,3.8,ang,C(st.doors)); } }
+  if(o.blk) walkSkip.dg.push([skip0,dg.p.length/9]); }
