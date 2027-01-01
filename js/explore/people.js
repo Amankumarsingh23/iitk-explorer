@@ -40,7 +40,7 @@ function poseMat(decl,body){ const m=new THREE.MeshLambertMaterial({side:THREE.D
     sh.vertexShader=POSE+decl+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(normal); vec3 pP=position; pose(pP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pP;');
     sh.fragmentShader='varying vec3 vKol; uniform vec3 uSky;\n'+sh.fragmentShader.replace('#include <color_fragment>',(body==='body'?'if(vFogDepth<1.7&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(vFogDepth-.7)) discard;\n':'')+'diffuseColor.rgb=vKol;').replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*uSky*.16;\n#include <opaque_fragment>'); }; m.customProgramCacheKey=()=>'ex-pose-'+body; m.userData.decl=decl; return m; }
 // their real shadow: the same moving model pressed flat on the ground, away from the sun. Only where the sun reaches, and never twice on one spot (stencil)
-function flatShade(from,key){ const m=new THREE.ShadowMaterial({color:0x04050a,depthWrite:false,side:THREE.DoubleSide,stencilWrite:true,stencilFunc:THREE.EqualStencilFunc,stencilRef:0,stencilZPass:THREE.IncrementStencilOp});
+function flatShade(from,key){ const m=new THREE.ShadowMaterial({color:0x04050a,depthWrite:false,side:THREE.DoubleSide,stencilWrite:true,stencilFunc:THREE.EqualStencilFunc,stencilRef:0,stencilFuncMask:127,stencilWriteMask:127,stencilZPass:THREE.IncrementStencilOp});
   m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uL={value:LIGHT_DIR}; sh.vertexShader=POSE+'uniform vec3 uL;\n'+from.userData.decl+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(normal); vec3 pP=position; pose(pP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pP;')
       .replace('#include <project_vertex>','vec4 wp=instanceMatrix*vec4(transformed,1.); float y0=instanceMatrix[3].y+.025; wp.xz-=uL.xz/uL.y*max(wp.y-y0,0.); wp.y=y0; vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>','vec4 worldPosition=wp;');
     sh.fragmentShader=sh.fragmentShader.replace('( 1.0 - getShadowMask() )','getShadowMask()'); }; m.customProgramCacheKey=()=>'ex-flat-'+key; return m; }
@@ -73,7 +73,7 @@ class Troop{ // many copies of one model, each with its own pose and colours
     if(this.fn<FLAT_N&&(x-wk.x)**2+(z-wk.z)**2<2025&&y>-9){ const j=this.fn++; this.f.setMatrixAt(j,_M); for(const [from,to,s] of this.fa) for(let q=0;q<s;q++) to.array[j*s+q]=from.array[i*s+q]; } }
   show(n){ const f=this.f, c=n?this.fn:0; this.fn=0; this.m.count=n; this.m.visible=n>0; f.count=c; f.visible=c>0; if(c){ f.instanceMatrix.needsUpdate=true; for(const q of this.fa) q[1].needsUpdate=true; } }
   sync(all){ this.m.instanceMatrix.needsUpdate=true; this.at.aA.needsUpdate=true; if(all) for(const k in this.at) this.at[k].needsUpdate=true; } }
-const gndY=(x,z)=>{ const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
+const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z); if(f) return f; if(street){ const y=street.y(x,z); return y||(surfAt(x,z)&4?.1:0); } const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
 
 const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.length)|0], NW=isCoarse?30:76, NC=isCoarse?10:28, NG=isCoarse?4:10, MAXP=NW+NC+NG*4+1, LAST=MAXP-1, R=150;
   const SH=['#c8403c','#2f5fb8','#e9e9e4','#22252c','#d99a2b','#1f7a6a','#7d4aa8','#e07b52','#4b94cf','#8f9a86','#f0e3c8','#a83a63','#3f4f3a','#6b7f99'].map(C), PT=['#232a38','#31425e','#4c3f33','#17191d','#565b64','#8c8068'].map(C), SK=['#8d5a3b','#a86f4a','#75472d','#b98158','#96633f'].map(C), BK=['#1b1d22','#8c1f24','#1e3f7a','#20553a','#6d6f74','#b8641d'].map(C);
@@ -103,7 +103,7 @@ const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.len
   let first=true;
   return { LAST, NC, body, cyc, lot, W, Y, G,
     near:(x,z,d)=>{ let b=null; for(const q of lot){ if(q.gone) continue; const e=Math.hypot(q.x-x,q.z-z); if(e<d){ d=e; b=q; } } return b; },
-    take(b){ b.gone=true; solid.drop(b.id); parked(lx,lz,true); },
+    swap(b,old){ lot.splice(lot.indexOf(b),1); solid.drop(b.id); if(old) lot.unshift({x:old.x,z:old.z,h:old.h,roll:old.roll,c:old.c,ph:old.ph||0,own:old.own,id:solid.add(old.x,old.z,.28)}); parked(wk.x,wk.z,true); },      // take b out of the parked ones and leave old there
     bell(x,z,h){ for(const a of [...W,...G]){ const dx=a.x-x,dz=a.z-z,d=Math.hypot(dx,dz); if(d<14&&(dx*Math.sin(h)+dz*Math.cos(h))>-1) a.dodge=3; } },
     step(dt,you){ if(!wk.on||!LIFE.on){ for(const t of [body,cyc,park]) t.show(0); sh.visible=false; return; } parked(you.x,you.z); sn=0;
       _pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); if(first){ first=false; _fr.planes.forEach(p=>p.setComponents(0,1,0,-1e9)); for(let i=0;i<60;i++){ recycle(lead,footNet,R,40); recycle(Y,bikeNet,R+40,20); recycle(G,footNet,R,10); } }

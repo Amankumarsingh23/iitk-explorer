@@ -9,7 +9,7 @@ One task at a time. Each task is done in the work chat, its report goes back to 
 | # | Task | Status | Speed after | Notes |
 |---|---|---|---|---|
 | 1 | Light, shadows and colour | Done | 44 fps at k 0.75 (before: 45 at 0.75). Without the 60 fps limit, k 1: about 68 fps (before: 74) | Day brightness 0.51 to 0.39. Look: `js/explore/light.js`. Test: `python tools/views.py --out name`. Still under the 50 fps aim, as before |
-| 2 | Ground: roads, paths, grass | Next | | Task 1 checked 2027-01-01: 44.7 fps at k 0.75, no errors |
+| 2 | Ground: roads, paths, grass | Done | 43.6 fps at k 0.75 (before: 44.1, same within the noise). Without the 60 fps limit, k 1: 75.9 (before: 67.5), 18 views | Streets while walking: `js/explore/street.js`, looks in `js/explore/surfaces.js`, scans in `assets/` (2.0 MB). Test: `--views main,ground`, `--season monsoon`. Still under the 50 fps aim. Most of the frame is now buildings and walls: split them into tiles in Task 3 |
 | 3 | Walls and windows | Waiting | | |
 | 4 | Building details | Waiting | | |
 | 5 | Trees and plants | Waiting | | |

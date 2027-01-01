@@ -27,7 +27,7 @@ const mini=(()=>{ const box=document.getElementById('mini'), cv=box.querySelecto
       g.fillStyle='#0f6b5c'; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.moveTo(0,-9); g.lineTo(6.5,7); g.lineTo(0,3.5); g.lineTo(-6.5,7); g.closePath(); g.stroke(); g.fill();
       // your cycle and the next place, kept on the rim when they are further away
       const dot=(px,pz,col,r)=>{ const dx=(px-x)/R*SZ/2, dz=(pz-z)/R*SZ/2, c=Math.cos(yaw), q=Math.sin(yaw); let a=dx*c-dz*q, b=dx*q+dz*c; const l=Math.hypot(a,b), m=SZ/2-9; if(l>m){ a*=m/l; b*=m/l; } g.fillStyle=col; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.arc(a,b,r,0,7); g.fill(); g.stroke(); };
-      if(places.aim) dot(places.aim.x,places.aim.z,'#e9a21b',6); if(you.bike&&!you.ride) dot(you.bike.x,you.bike.z,'#b3161f',4.5);
+      if(places.aim) dot(places.aim.x,places.aim.z,'#e9a21b',6); { const b=you.bike?.own?(you.ride?null:you.bike):crowd.lot.find(q=>q.own)||you.bike; if(b&&!(you.ride&&b===you.bike)) dot(b.x,b.z,'#b3161f',4.5); }      // where your own cycle stands
       const nx=Math.sin(yaw), nz=Math.cos(yaw), q=SZ/2-13; g.translate(nx*q,-nz*q); g.fillStyle='#fff'; g.beginPath(); g.arc(0,0,9,0,7); g.fill(); g.fillStyle='#c0392b'; g.font='700 11px Outfit,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('N',0,.5);
       if(now-(this.n||0)>600){ this.n=now; const [a,b]=nearName(x,z); nm.textContent=a||b||'IIT Kanpur'; nm.nextElementSibling.textContent=a&&b&&a!==b?b:''; } last=now; } };
 })();

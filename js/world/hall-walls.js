@@ -24,6 +24,8 @@ const HALL_WALLS=[{n:'Hall 1',at:[-294,422],gates:[[-384.8,435.2,6.4,'Front Gate
 // and the north gate on 6th Avenue. South, east and south-west sides are quite sure; the north and west sides beyond Gates 4 and 5 are a guess.
 const AREA_WALLS=[{n:'Academic area',line:[{g:[-273.4,315.8],d:[-1,0]},[-283,312],[-382,312],[-387.3,306],[-387.3,252],[-388.3,103],{g:[-397.8,100.1],d:[-1,0]},[-410,97.3],[-430,91.3],[-450,86.8],[-488,84],[-497,78],[-495,-60],[-486,-104],[-477,-126],[-461,-160],[-460,-181],[-478,-202],[-495,-300],[-495,-495],[-488,-499],
   {g:[-402.5,-498.4],d:[1,0]},[-393,-500],[-200,-506.8],{g:[-161.6,-508.3],d:[1,-.035],w:7.6,shut:1},[-149,-508.8],[-148.5,-393],[-40,-391],[-38,-336],[4,-288],[3,-222],[-3,-195],{g:[-3.1,-181.5],d:[0,1]},[4,-175],[30,-175],[45.5,-174.4],[52.6,-167],[54.6,-50],[55.3,20],{g:[55.5,33.9],d:[0,1]},[55.2,60],{g:[55.2,149.9],d:[0,1],w:5.4,shut:1},[55,291],[54.4,295.2],[40,307.9],[29,317.2],{g:[9.6,317.6],d:[-1,0]},[-4,312.35],[-263,312.35]]}];
+// The blue cycle track of photo 05: on the academic side of IIT Kanpur Main Road, along this wall, from 6th Avenue to Gate 2 (Aman). Width and the exact line are a guess.
+const BLUE_TRACK={w:2.2,lines:[[[-378,314.25],[-284,314.25]],[[-263,314.6],[-3,314.6]]]};
 const hallWall=(()=>{ const bins=new Map(), brickG='hallwall', railG='hallrail', apronG=new Geo(), runs=[], leaves=[], aprons=[], rings=[];      // runs: straight pieces [ax,az,bx,bz]
   const BR=C('#b5482e'), CAP=C('#a8a091'), IRON=C('#1a1c1e'), H=1.9, T=.24, LOW=.85, DEEP=.5;      // goes into the ground, so that no light leaks under it
   // the walls are built in pieces of 160 m, so that only the ones in view are drawn
@@ -74,11 +76,13 @@ const hallWall=(()=>{ const bins=new Map(), brickG='hallwall', railG='hallrail',
   const paths=HALL_WALLS.flatMap(h=>h.paths||[]); for(const [ax,az,bx,bz] of paths){ const l=Math.hypot(bx-ax,bz-az), ox=-(bz-az)/l*1.1, oz=(bx-ax)/l*1.1, ex=(bx-ax)/l*1.1, ez=(bz-az)/l*1.1, q=[[ax+ox-ex,az+oz-ez],[bx+ox+ex,bz+oz+ez],[bx-ox+ex,bz-oz+ez],[ax-ox-ex,az-oz-ez]]; aprons.push(q); fillPoly(apronG,[q],.11,C('#b3ab9a'));
     footways.push({pts:[[ax,az],[bx,bz]],w:2.2,t:'footway'}); }      // paths inside a hall; students use them too
   addOverlay(apronG,null,4);
+  const blue=BLUE_TRACK.lines; { const g=new Geo(), w=BLUE_TRACK.w; for(const pts of blue){ ribbon(g,pts,w,.15,C('#4f7fb5'),false); dashes(g,pts,1.6,2.4,.1,.16,C('#e3c65a')); for(const s of [-1,1]) ribbon(g,pts.map(p=>[p[0],p[1]+s*(w/2-.12)]),.09,.16,C('#eceae2'),false); footways.push({pts,w,t:'cycleway',blue:1}); }
+    mapOnly(addOverlay(g,null,8.2)); }
   // distance to the wall line, and the nearest point on it
   function toSeg(x,z,s){ const dx=s[2]-s[0],dz=s[3]-s[1],k=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1))),px=s[0]+dx*k,pz=s[1]+dz*k; return [Math.hypot(x-px,z-pz),px,pz]; }
   const nearest=(x,z,list=runs)=>{ let best=[1e9,0,0]; for(const s of list){ const q=toSeg(x,z,s); if(q[0]<best[0]) best=q; } return best; };
   const hits=(ax,az,bx,bz)=>runs.find(s=>{ const d=(bx-ax)*(s[3]-s[1])-(bz-az)*(s[2]-s[0]); if(Math.abs(d)<1e-9) return false; const t=((s[0]-ax)*(s[3]-s[1])-(s[1]-az)*(s[2]-s[0]))/d, u=((s[0]-ax)*(bz-az)-(s[1]-az)*(bx-ax))/d; return t>0&&t<1&&u>0&&u<1; });
-  return { runs, leaves, rings, crosses:(...q)=>!!hits(...q),
+  return { runs, leaves, rings, nearest, blue, crosses:(...q)=>!!hits(...q),
     // the gates of the hall whose grounds hold this point, each a little way outside (for directions: there are no mapped paths inside)
     gatesAt(x,z){ const q=rings.find(q=>q.h.gates&&!q.h.roads&&pip(x,z,q.r)); if(!q) return null; const [cx,cz]=q.h.at; return q.h.gates.map(g=>{ const ex=!g.ns; return {n:g[3]||'gate',x:g[0]+(ex?Math.sign(g[0]-cx)*3:0),z:g[1]+(ex?0:Math.sign(g[1]-cz)*3)}; }); },
     // paths that run into a wall stop there, so that nobody walks or cycles through it
@@ -87,5 +91,6 @@ const hallWall=(()=>{ const bins=new Map(), brickG='hallwall', railG='hallrail',
     clear(trees,bushes){ for(const h of HALL_WALLS) for(const {0:gx,1:gz,2:w,ns} of h.gates) for(const t of trees){ const [A,B,gA,gB]=ns?[1,0,gz,gx]:[0,1,gx,gz]; if(Math.abs(t[A]-gA)<7&&Math.abs(t[B]-gB)<w/2+1.3) t[B]=gB+(t[B]<gB?-1:1)*(w/2+2.3); }
       for(const h of HALL_WALLS) if(h.pave){ const zs=h.pave.map(p=>p[1]), xs=h.pave.map(p=>p[0]), z0=Math.min(...zs), z1=Math.max(...zs); for(const t of [...trees,...bushes]) if(t[0]>Math.min(...xs)-1&&t[0]<Math.max(...xs)+1&&t[1]>z0-2&&t[1]<z1+2) t[1]=t[1]-z0<z1-t[1]?z0-3.5:z1+3.5; }      // and from in front of the shop
       for(const [list,min,on] of [[trees,2,paths],[bushes,2,paths],[trees,1.5,runs],[bushes,1.3,runs]]) for(const t of list){ if(list===bushes&&t[3]) continue; const [d,px,pz]=nearest(t[0],t[1],on); if(d<min){ const k=d>.01?min/d:0; t[0]=k?px+(t[0]-px)*k:px+min; t[1]=k?pz+(t[1]-pz)*k:pz; } }
+      for(const [[x0,z0],[x1]] of blue) for(const [list,d] of [[trees,2.4],[bushes,2.9]]) for(const t of list) if(t[0]>x0-1&&t[0]<x1+1&&Math.abs(t[1]-z0)<d) t[1]=z0+d;      // trees stand on the grass between the cycle track and the road
       const s0=surfAt; surfAt=(x,z)=>s0(x,z)||(aprons.some(q=>pip(x,z,q))?4:0); } };      // no grass on the paved gateway
 })();

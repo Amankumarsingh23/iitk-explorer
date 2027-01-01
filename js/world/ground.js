@@ -8,6 +8,8 @@ function addOverlay(geo, color, order, opts={}){
   const m=new THREE.Mesh(geo.build(),mat); m.renderOrder=order; m.receiveShadow=true; scene.add(m); return m;
 }
 
+const mapOnly=m=>{ if(m) m.userData.mapOnly=1; return m; };      // layers that js/explore/street.js replaces while walking
+
 // --- seasonal tint + water shaders
 const SEA={grassMul:{value:new THREE.Vector3(1,1,1)},dry:{value:0},leafMul:{value:new THREE.Vector3(1,1,1)},turn:{value:0},
   turnA:{value:C('#d19a1c')},turnB:{value:C('#a8431a')},bloom:{value:0}};
@@ -32,6 +34,13 @@ function makeWater(color=0x2f7fa3){
     sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       { float n=sin(vWP.x*.05+uTime*.2)*sin(vWP.z*.06-uTime*.15); diffuseColor.rgb*=1.+n*.08; }`); };
   waterMats.push(m); return m; }
+
+// Scanned ground for walk mode (assets/SOURCES.md). If one does not arrive, groundScan gives null and the older look stays (js/explore/surfaces.js)
+const groundScan=(()=>{ const load=f=>new Promise(r=>new THREE.TextureLoader().load('assets/'+f,t=>{ t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()); r(t); },undefined,()=>r(null)));
+  return Promise.race([Promise.all(['asphalt_04_diff_1k.jpg','withered_grass_diff_1k.jpg'].map(load)),new Promise(r=>setTimeout(r,12000,[]))]).then(([road,grass])=>road&&grass?{road,grass}:null); })();
+
+// Floor tiles of the hall corridors (js/explore/corridors.js), null if they do not arrive
+const hallScan=Promise.race([new Promise(r=>new THREE.TextureLoader().load('assets/floor_tiles_06_diff_1k.jpg',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()); r(t); },undefined,()=>r(null))),new Promise(r=>setTimeout(r,12000,null))]);
 
 // --- ground
 {
@@ -67,17 +76,19 @@ ac.fillStyle='#000'; ac.fillRect(0,0,AON,AON);
 const toAo=v=>(v+EXT)/(2*EXT)*AON;
 const parkingAreas=[], solarAreas=[], panels=[], bushes=[], cars=[];
 dc.globalCompositeOperation='lighten';
-const courtCols={basketball:'#c0714f',tennis:'#3f8477',volleyball:'#c98a55',badminton:'#4f8a7a',squash:'#b77b52',roller_skating:'#8f8f97'};
-// Hall 1's basketball court, painted as in the photos: blue inside green, light blue inside the three-point line, maroon key
-function paintCourt(r){ const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), q=d(r[0],r[1])>d(r[1],r[2])?r:[r[1],r[2],r[3],r[0]];      // q[0] to q[1] is a long side
+const courtCols={tennis:'#3f8477',volleyball:'#c98a55',badminton:'#4f8a7a',squash:'#b77b52',roller_skating:'#8f8f97'};
+// Basketball courts, painted as in photo 07: blue inside green, light blue inside the three-point line, maroon key
+function paintCourt(out){ const r=out.length===4?out:courtBox(out), d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), q=d(r[0],r[1])>d(r[1],r[2])?r:[r[1],r[2],r[3],r[0]];      // q[0] to q[1] is a long side
   const L=d(q[0],q[1]), W=d(q[1],q[2]), [cx,cz]=centroid(r), ux=(q[1][0]-q[0][0])/L, uz=(q[1][1]-q[0][1])/L, P=(u,v)=>[cx+ux*u-uz*v,cz+uz*u+ux*v];
   const hl=Math.min(14,L/2-1), hw=Math.min(7.5,W/2-1), white=C('#e9ebe6'), fill=(pts,col)=>fillPoly(areaGeo.court,[pts],.12,C(col)), line=pts=>ribbon(areaGeo.lines,pts,.09,.18,white,false);
   const box=(u0,u1,v)=>[P(u0,-v),P(u1,-v),P(u1,v),P(u0,v)], arc=(u,rad,a0,a1)=>Array.from({length:25},(_,i)=>{ const a=a0+(a1-a0)*i/24; return P(u+Math.cos(a)*rad,Math.sin(a)*rad); });
-  fill(r,'#708f84'); fill(box(-hl,hl,hw),'#657ba3'); fill(arc(0,1.8,0,6.2832).slice(0,24),'#708f84');
+  fill(out,'#708f84'); fill(box(-hl,hl,hw),'#657ba3'); fill(arc(0,1.8,0,6.2832).slice(0,24),'#708f84');
   for(const s of [-1,1]){ const hoop=s*(hl-1.575), b=Math.asin(6.6/6.75), f=s<0?0:Math.PI, e=6.6*(s<0?-1:1), three=[P(s*hl,e),...arc(hoop,6.75,f-b,f+b),P(s*hl,-e)];
     fill(three,'#93b0c1'); fill(box(s*hl,s*(hl-5.8),2.45),'#84585a'); const ft=arc(s*(hl-5.8),1.8,f-Math.PI/2,f+Math.PI/2); fill(ft,'#708f84');
     line(three); line(ft); const k=box(s*hl,s*(hl-5.8),2.45); line([...k,k[0]]); }
   const o=box(-hl,hl,hw); line([...o,o[0]]); line([P(0,-hw),P(0,hw)]); line(arc(0,1.8,0,6.2832)); }
+// the rectangle round an outline with a cut corner
+function courtBox(r){ const a=mainAngle(r), c=Math.cos(a), s=Math.sin(a), U=r.map(p=>p[0]*c+p[1]*s), V=r.map(p=>p[1]*c-p[0]*s), u0=Math.min(...U), u1=Math.max(...U), v0=Math.min(...V), v1=Math.max(...V); return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>[u*c-v*s,u*s+v*c]); }
 for(const a of data.areas){
   const rings=a.r.map(toPts); const t=a.t;
   if(t==='resid'){ fillPoly(areaGeo.resid,rings,0.02,null||C('#9bc463')); dc.fillStyle='#4a4a4a'; ctxPoly(dc,rings); dc.fill('evenodd'); }
@@ -96,7 +107,7 @@ for(const a of data.areas){
     ribbon(areaGeo.lines,inner.concat([inner[0]]),0.3,0.19,C('#f4f1e8'),false); }
   else if(t.startsWith('pitch')){
     const sport=t.split(':')[1];
-    if(sport==='basketball'&&Math.hypot(centroid(rings[0])[0]+222,centroid(rings[0])[1]-362)<8){ paintCourt(rings[0]); oc.fillStyle='#fff'; ctxPoly(oc,rings); oc.fill('evenodd'); continue; }
+    if(sport==='basketball'){ paintCourt(rings[0]); oc.fillStyle='#fff'; ctxPoly(oc,rings); oc.fill('evenodd'); continue; }
     const col=courtCols[sport];
     if(col) fillPoly(areaGeo.court,rings,0.12,C(col));
     else fillPoly(areaGeo.field,rings,0.12,C('#86c65b'));
@@ -110,9 +121,9 @@ for(const a of data.areas){
     oc.fillStyle='#fff'; ctxPoly(oc,rings); oc.fill('evenodd');
   }
 }
-for(const [k,o] of [['resid',1],['park',2],['wood',3]]){ const m=addOverlay(areaGeo[k],null,o); if(m) seasonize(m.material); }
+for(const [k,o] of [['resid',1],['park',2],['wood',3]]){ const m=mapOnly(addOverlay(areaGeo[k],null,o)); if(m) seasonize(m.material); }
 addOverlay(areaGeo.pave,null,4); addOverlay(areaGeo.bank,null,4);
-addOverlay(areaGeo.track,null,4.5); addOverlay(areaGeo.court,null,5); { const m=addOverlay(areaGeo.field,null,5.5); if(m) seasonize(m.material); }
+addOverlay(areaGeo.track,null,4.5); addOverlay(areaGeo.court,null,5); { const m=mapOnly(addOverlay(areaGeo.field,null,5.5)); if(m) seasonize(m.material); }
 addOverlay(areaGeo.lines,null,6);
 { const g=areaGeo.water.build(); const m=new THREE.Mesh(g,makeWater());
   m.renderOrder=6; m.receiveShadow=true; scene.add(m); }

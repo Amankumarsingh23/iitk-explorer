@@ -2,6 +2,7 @@
 /* ---------------- post / controls ---------------- */
 const composer=new EffectComposer(renderer);
 composer.setPixelRatio(DPR); composer.setSize(innerWidth,innerHeight);
+composer.renderTarget1.stencilBuffer=composer.renderTarget2.stencilBuffer=true;      // js/explore/street.js draws the ground with it
 composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),0.0,0.55,0.72);
 composer.addPass(bloom); composer.addPass(new OutputPass());

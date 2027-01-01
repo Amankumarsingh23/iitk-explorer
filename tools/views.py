@@ -3,6 +3,8 @@
   python tools/views.py --out before                 all eight views at 9 AM, and three of them at sunset, in fog, in rain and at night
   python tools/views.py --out after --only day       only the 9 AM pictures (or --only mood)
   python tools/views.py --out x --views hall1,cars   only some views
+  python tools/views.py --out x --views ground       close looks at road edge, footpath, lawn, junction... (main,ground: all of them)
+  python tools/views.py --out x --season monsoon     another season (winter, summer, monsoon, autumn)
   python tools/views.py --out x --quick              pictures only, about 20 s; fps is not reliable here
   python tools/views.py --out x --uncapped           no 60 fps limit: shows the real cost of a change (no pictures, sharpness held at 1)
   python tools/views.py --out x --root ../old-copy   test another copy of the game
@@ -26,7 +28,22 @@ VIEWS = {
     'library':  dict(at=(-118, 128), to=(-80, 108), pitch=.08),
     'l20':      dict(at=(-76, 322), to=(-47, 282), pitch=.05),
 }
+GROUND = {                                                         # close looks at the ground: --views ground
+    'roadedge': dict(at=(-197.2, 462), to=(-198.6, 452), pitch=-.30),
+    'footpath': dict(at=(-199.3, 505), to=(-199.3, 490), pitch=-.26),
+    'lawn':     dict(at=(-330, 482), to=(-300, 470), pitch=-.16),
+    'junction': dict(at=(-392, 345), to=(-380, 322), pitch=-.14),
+    'avenue':   dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06),      # stands like photo 04
+    'lane':     dict(at=(400, 384), to=(430, 384.5), pitch=-.12),
+    'parking':  dict(at=(-166, 356), to=(-166, 340), pitch=-.18),
+    'court2':   dict(at=(-189.5, 522), to=(-172, 530), pitch=-.14),
+    'track':    dict(at=(-225, 314.8), to=(-260, 314.6), pitch=-.12),       # stands like photo 05
+    'track2':   dict(at=(-60, 318), to=(-95, 313.8), pitch=-.10),
+}
 EXTRA = {                                                          # only when named with --views: close looks
+    'corridor': dict(at=(-291.3, 440), to=(-291.3, 400), pitch=-.06),                # Hall 1 covered corridor
+    'corridor2': dict(at=(-290.6, 470), to=(-292.4, 463), pitch=-.25),    # its floor and a pillar, close
+    'corridor3': dict(at=(-287.6, 452), to=(-292.5, 440), pitch=-.02),               # from outside
     'gate':     dict(at=(-386.2, 435.2), to=(-313, 434), pitch=-.05),
     'court':    dict(at=(-238, 350), to=(-220, 362), pitch=-.16),
     'boundary': dict(at=(-205.8, 436), to=(-203.6, 425), pitch=-.05),
@@ -59,7 +76,7 @@ EXTRA = {                                                          # only when n
     'parked':   dict(at=(-180.5, 399), to=(-184, 392), pitch=-.22),
 }
 MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
-MOOD_VIEWS = ['hall1', 'cycling', 'cars']
+MOOD_VIEWS = ['hall1', 'cycling', 'cars', 'corridor']
 
 CLOCK = '''(()=>{ const t0=Date.UTC(2027,0,1,3,30), n=()=>t0+performance.now(), D=Date; const F=function(...a){ return a.length?new D(...a):new D(n()); };
   F.prototype=D.prototype; F.UTC=D.UTC; F.parse=D.parse; F.now=n; window.Date=F; let s=7; Math.random=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; })();'''   # always 1 January 2027, 9 AM in Kanpur
@@ -82,8 +99,8 @@ def numbers(path):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='now'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--only', choices=['day', 'mood'])
-    ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); a = ap.parse_args()
-    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [v for v in a.views.split(',') if v] or list(VIEWS)
+    ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); ap.add_argument('--season', default=''); a = ap.parse_args()
+    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else VIEWS if v == 'main' else [v])] or list(VIEWS)
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
         def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
@@ -93,7 +110,9 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome', headless=False, args=flags); pg = b.new_page(viewport=dict(width=1366, height=768)); pg.add_init_script(CLOCK)
         pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'favicon' not in (m.location or {}).get('url', '') else None); pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.goto(f'http://127.0.0.1:{srv.server_port}/?lite=0'); pg.wait_for_function('window.__ready', timeout=90000); print(f'loaded in {time.time()-T:.0f} s')
+        pg.goto(f'http://127.0.0.1:{srv.server_port}/?lite=0'); pg.wait_for_function("window.__ready || /went wrong/.test(document.getElementById('lmsg')?.textContent)", timeout=60000)
+        if not pg.evaluate('!!window.__ready'): b.close(); raise SystemExit('the game did not start: ' + ' | '.join(errors))
+        print(f'loaded in {time.time()-T:.0f} s')
         pg.add_style_tag(content='body.shots>*:not(#c):not(#vig){visibility:hidden!important}')
         if a.uncapped: pg.evaluate("Object.defineProperty(__api.sharp,'t',{get:()=>0,set(){}})")      # hold the sharpness at 1, so that two runs draw the same number of pixels
         def shot(name, settle=1500, secs=a.secs):
@@ -101,18 +120,19 @@ def main():
             pg.wait_for_timeout(settle); fps, bad = pg.evaluate(FPS, secs * 1000); k = pg.evaluate('__api.sharp.k'); r = dict(view=name, fps=round(fps, 1), slow=bad, k=k, lite=pg.evaluate('__api.lite()'))
             if not a.uncapped: f = out / f'{name}.png'; pg.screenshot(path=str(f)); r.update({q: round(v, 3) for q, v in numbers(f).items()})
             rows.append(r); print('  '.join(f'{q} {v}' for q, v in r.items()), flush=True)
+        if a.season: pg.evaluate('s=>__api.setSeason(s)', a.season)
         if a.only != 'mood':
             pg.evaluate('__api.setTime(9)')
             if 'start' in pick: shot('start', 2500)
         pg.evaluate("document.getElementById('goPlay').click()"); pg.wait_for_timeout(300)
         if a.only != 'mood':
             for v in pick:
-                if (q := VIEWS.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
+                if (q := VIEWS.get(v) or GROUND.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
         if a.only != 'day' and not a.uncapped:
             for m, (h, w) in MOODS.items():
                 pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w])
                 for v in MOOD_VIEWS:
-                    if v in pick: pg.evaluate(GO, VIEWS[v]); shot(f'{v}-{m}', 1200, 1)
+                    if v in pick: pg.evaluate(GO, VIEWS.get(v) or EXTRA[v]); shot(f'{v}-{m}', 1200, 1)
         b.close()
     (out / 'numbers.json').write_text(json.dumps(rows, indent=1)); day = [r for r in rows if '-' not in r['view'] and 'bright' in r]
     if day: print(f"day average: bright {sum(r['bright'] for r in day)/len(day):.3f}  fps {sum(r['fps'] for r in day)/len(day):.1f}  k {sum(r['k'] for r in day)/len(day):.2f}")

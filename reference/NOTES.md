@@ -55,6 +55,9 @@ The photos are in `reference/photos/`. They stay on this laptop (git ignores the
 - Seen: pale grey asphalt, white edge line, short yellowish dashes in the middle, rough broken asphalt edge, concrete gutter, low kerb (black and white in 06).
 - Seen: footpath of six-sided blocks, grey with some reddish ones. Cycle track: worn blue paint showing grey, yellow dashes, white edges.
 
+- Aman (2027-01-01): the blue cycle track is on the academic side of IIT Kanpur Main Road, along the academic wall, between 6th Avenue and Gate 2. In the game: `BLUE_TRACK` in `js/world/hall-walls.js`; its width and exact line are a guess.
+- In the game: footpaths, kerb and gutter only along the main roads (`MAIN_ROADS` in `js/explore/street.js`, a guess); other lanes have earth at the sides.
+
 ## Trees (01 to 06)
 - Aman: roadside trees are there for beauty or shade. Inside halls they are mostly fruit trees, mainly mango, and lots of safeda (eucalyptus): tall, with white trunks.
 - Seen: crowns meet over the road and cover the sky, trunks lean and fork low, twigs hang down. Gulmohar has a wide flat crown, orange-red flowers and fallen petals under it.
@@ -66,10 +69,13 @@ The photos are in `reference/photos/`. They stay on this laptop (git ignores the
 ## Courts (07)
 - Aman: every hall has a basketball court. The exact place in each hall is to be fixed later.
 - Seen: blue court, green outside, maroon key, light blue inside the three-point line, white lines. Red and white striped hoop post, clear board. Floodlight poles on concrete blocks.
-- In the game: 15 basketball courts. Hall 1's is painted (`paintCourt` in `js/world/ground.js`), the other 14 are plain orange-brown.
+- In the game: all 15 basketball courts are painted like this (`paintCourt` in `js/world/ground.js`); hoops and floodlights are still missing.
 
 ## Students (04)
 - Large backpacks, mostly dark blue, checked shirts and T-shirts, jeans, sports shoes. Many cycles side by side.
 
 ## Still needed from campus
 Photos of both gates of Hall 1, the long front, a corridor, the courtyard, the signboard, the cycle stand, the mess, and where the basketball court is.
+
+## Inside the hall corridors
+- In the game: `js/explore/corridors.js`, walk mode only. The corridor itself (pillars, roof, collisions) is still built in `js/landmarks/halls.js`. The look is a guess until there is a photo.

@@ -18,13 +18,20 @@ Everything about the real campus that is still a guess in the game. Answer in an
 ## Hall 1
 10. **Paths**: where exactly do they run between the gates, the canteen, the mess and the blocks?
 11. **Basketball court**: one corner touches the block beside it. Which of the two is off?
+19. **Corridors**: what is the floor really made of, and which colour? Now light marble tiles of 60 cm with a dark border, a whitewashed ceiling with beams, and tube lights, in all halls with such a corridor. No photo yet.
+20. **Windows of the blocks**: are the frames cream, with flat horizontal bars? Now so on all buildings, seen from close by.
 
 ## Hall 2
 12. **Photo 02**: what is the part that is almost all brick with small high windows? Bathrooms or stairs?
 
 ## Courts
-13. Are the basketball courts blue, green and maroon in most halls, as in photo 07? Only Hall 1's is painted so.
+13. Are the basketball courts blue, green and maroon in most halls, as in photo 07? All 15 are painted so, only the one in the photo is certain.
 14. Where is the court in each hall?
+
+## Roads
+16. **Footpaths**: which roads have them? Now 4th, 5th and 6th Avenue, 62nd Street, Main Road, Shopping Centre Road, the Hall 7/8 road, the Hall 4 to 7 cross road, New SAC Road and three unnamed roads that join them. Is Main Road without a footpath on the academic side, where the cycle track runs?
+17. **Blue cycle track**: how wide is it, how far from the wall, and does it really run the whole way from 6th Avenue to Gate 2?
+18. **Kerbs**: plain concrete as in photo 04, or black and white as in photo 06? Now plain, with remains of paint in places.
 
 ## Academic area
 15. Where exactly does the wall run on the north side and west of 6th Avenue? What is inside is confirmed, the line itself is a guess.

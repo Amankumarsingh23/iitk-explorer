@@ -21,7 +21,7 @@ function walkLight(w,n){ const on=EX.uEx.value>0; contact.visible=on; const film
   // haze: pick the colour that, after the film curve, is the colour of the sky just above it
   const ex=renderer.toneMappingExposure-10; for(const k of ['r','g','b']){ const c=scene.fog.color[k], T=Math.min(.95,Math.pow(Math.max(c,0),1.28)*.80), a=1-.984*T, b=.0246-.433*T, v=(-b+Math.sqrt(b*b+.952*a*T))/(2*a); scene.fog.color[k]=mix(c,v*.6/ex,film); }
   rainMat.uniforms.uCol.value.multiplyScalar(.72);
-  contactU.uK.value=mix(.55,1,day); }
+  GU.uWet.value=w.rain; contactU.uK.value=mix(.55,1,day); }
 
 // --- soft contact shade, one draw call each: round or boxy spots, and a strip along the foot of every building
 const contactU={uK:{value:1}};

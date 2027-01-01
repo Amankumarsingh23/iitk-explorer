@@ -44,16 +44,17 @@ function stepWx(dt){ const T=WX[weather], f=1-Math.exp(-dt*2.2); let moving=fals
   for(const k of ['sun','gray','fogK','haze','clouds','rain','rip','hemi']){ const d=T[k]-wxCur[k]; if(Math.abs(d)>1e-3){ wxCur[k]+=d*f; moving=true; } else wxCur[k]=T[k]; }
   wxCur.gc.lerp(C(T.gc),f); wxCur.cc.lerp(C(T.cc),f); return moving; }
 
-const SEASONS={summer:{gm:[1.06,.97,.74],dry:.3,lm:[1.08,.97,.72],turn:.05,ta:'#a8892f',tb:'#8a5a22',bloom:.11},
-  monsoon:{gm:[.84,1.08,.8],dry:0,lm:[.8,1.06,.78],turn:0,ta:'#d19a1c',tb:'#a8431a',bloom:.012},
-  autumn:{gm:[1.04,1.0,.84],dry:.16,lm:[1.04,.99,.86],turn:.11,ta:'#b8952a',tb:'#a65a22',bloom:0},
-  winter:{gm:[.95,.95,.92],dry:.26,lm:[.9,.93,.9],turn:.08,ta:'#a39a62',tb:'#8b7d55',bloom:.004}};
+const SEASONS={summer:{green:.20,gm:[1.06,.97,.74],dry:.3,lm:[1.08,.97,.72],turn:.05,ta:'#a8892f',tb:'#8a5a22',bloom:.11},
+  monsoon:{green:1,gm:[.84,1.08,.8],dry:0,lm:[.8,1.06,.78],turn:0,ta:'#d19a1c',tb:'#a8431a',bloom:.012},
+  autumn:{green:.62,gm:[1.04,1.0,.84],dry:.16,lm:[1.04,.99,.86],turn:.11,ta:'#b8952a',tb:'#a65a22',bloom:0},
+  winter:{green:.30,gm:[.95,.95,.92],dry:.26,lm:[.9,.93,.9],turn:.08,ta:'#a39a62',tb:'#8b7d55',bloom:.004}};
 let seasonMode='auto';
 const autoSeason=ms=>{ const m=istParts(ms).m; return (m<=1||m===11)?'winter':m<=5?'summer':m<=8?'monsoon':'autumn'; };
 const curSeason=()=>seasonMode==='auto'?autoSeason(simMs):seasonMode;
 function stepSeason(dt){ const S=SEASONS[curSeason()], f=1-Math.exp(-dt*2.5);
   SEA.grassMul.value.lerp(new THREE.Vector3(...S.gm),f); SEA.leafMul.value.lerp(new THREE.Vector3(...S.lm),f);
   SEA.dry.value+=(S.dry-SEA.dry.value)*f; SEA.turn.value+=(S.turn-SEA.turn.value)*f; SEA.bloom.value+=(S.bloom-SEA.bloom.value)*f;
+  GU.uSea.value+=(S.green-GU.uSea.value)*f;      // js/explore/surfaces.js
   SEA.turnA.value.lerp(C(S.ta),f); SEA.turnB.value.lerp(C(S.tb),f); }
 
 let live=true, simMs=Date.now(), timeAnim=null, nightN=0, nightK=0;

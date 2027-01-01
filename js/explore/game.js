@@ -6,10 +6,10 @@ const you={x:0,y:0,z:0,h:0,ph:0,amp:0,roll:0,ride:false,show:false,sp:0,steer:0,
 try{ you.third=localStorage.getItem('iitk3d.first')!=='1'; }catch(e){}
 document.addEventListener('mousemove',()=>{ you.mt=performance.now(); });
 const yawOf=h=>h+Math.PI, $=id=>document.getElementById(id);
-function placeBike(){ if(you.bike) return; you.bike={x:START[0]+.5,z:START[1]+2.0,h:1.3,roll:.09,wh:0,ph:.6}; you.bike.y=gndY(you.bike.x,you.bike.z); }
-function nearBike(){ const b=you.bike, d=b?Math.hypot(b.x-wk.x,b.z-wk.z):99; if(d<2.8) return b; return crowd.near(wk.x,wk.z,2.2); }
+function placeBike(){ if(you.bike) return; you.bike={x:START[0]+.5,z:START[1]+2.0,h:1.3,roll:.09,wh:0,ph:.6,c:C('#b3161f'),own:true}; you.bike.y=gndY(you.bike.x,you.bike.z); }
+function nearBike(){ const b=you.bike, d=b?Math.hypot(b.x-wk.x,b.z-wk.z):99, q=crowd.near(wk.x,wk.z,2.2); return q&&(d>=2.8||Math.hypot(q.x-wk.x,q.z-wk.z)<d)?q:d<2.8?b:null; }      // the nearest one
 function useBike(){ if(you.ride){ if(you.sp>3.5){ you.sp=3.4; return; } const b=you.bike, s=Math.cos(you.h), c=-Math.sin(you.h); Object.assign(b,{x:wk.x,z:wk.z,y:gndY(wk.x,wk.z),h:you.h,roll:.09,ph:.6}); you.ride=false; you.sp=0; [wk.x,wk.z]=solid.move(wk.x,wk.z,s*.85,c*.85); wk.vx=wk.vz=0; return; }
-  const b=nearBike(); if(!b) return; if(b!==you.bike){ crowd.take(b); const c=b.c; crowd.cyc.at.aC1.setXYZ(crowd.NC,c.r,c.g,c.b); crowd.cyc.at.aC1.needsUpdate=true; you.bike={wh:0}; }
+  const b=nearBike(); if(!b) return; if(b!==you.bike){ const c=b.c; crowd.swap(b,you.bike); crowd.cyc.at.aC1.setXYZ(crowd.NC,c.r,c.g,c.b); crowd.cyc.at.aC1.needsUpdate=true; you.bike={x:b.x,z:b.z,y:gndY(b.x,b.z),h:b.h,roll:b.roll,ph:b.ph,wh:0,c,own:b.own}; }      // the one you leave stays parked where it stands
   you.h=b.h; [wk.x,wk.z]=solid.move(b.x,b.z,.001,0,.45); you.ride=true; you.sp=0; wk.yaw=wk.yaw+angDiff(wk.yaw,yawOf(you.h)); wk.vx=wk.vz=0; sound.tick(.5); if(!you.told){ you.told=1; showHint('W pedal · A D steer · S brake · Shift faster · F bell · E get off',7000); } }
 
 function stepPlayer(dt,now){ const k=you.intro?{}:wk.keys; placeBike();
@@ -27,7 +27,7 @@ function stepPlayer(dt,now){ const k=you.intro?{}:wk.keys; placeBike();
     const went=Math.hypot(wk.x-ox,wk.z-oz), v=went/Math.max(dt,.001), b0=you.ph; if(v>.25) you.h+=angDiff(you.h,Math.atan2(wk.vx,wk.vz))*Math.min(1,dt*9);
     const stride=run?2.9:1.95; you.ph+=went*6.2832/stride; if(Math.floor(you.ph/Math.PI)>Math.floor(b0/Math.PI)) sound.footstep(run,surfAt(wk.x,wk.z)!==0);      // one sound per foot
     you.amp+=(Math.min(run?1.45:1,v/1.9)-you.amp)*Math.min(1,dt*8); you.roll*=Math.exp(-dt*8); }
-  const gy=gndY(wk.x,wk.z); you.gy=(you.gy??gy)+(gy-(you.gy??gy))*Math.min(1,dt*12); you.x=wk.x; you.z=wk.z; you.y=you.gy;
+  const gy=gndY(wk.x,wk.z); you.gy=(you.gy??gy)+(gy-(you.gy??gy))*Math.min(1,dt*12); you.x=wk.x; you.z=wk.z; you.y=you.gy; if(you.ride) you.bike.y=you.y;
   // --- camera: on your shoulder, pulled in when a wall is in the way
   const want=you.third?(you.ride?4.7+Math.abs(you.sp)*.12:3.5):0, cp=Math.cos(wk.pitch), dx=Math.sin(wk.yaw)*cp, dz=Math.cos(wk.yaw)*cp, dy=-Math.sin(wk.pitch); const rx=Math.cos(wk.yaw)*(you.ride?.0:.42), rz=-Math.sin(wk.yaw)*(you.ride?.0:.42);
   let d=want; for(let t=.5;t<want+.2;t+=.2) if(solid.wall(wk.x+rx*Math.min(1,t)+dx*t,wk.z+rz*Math.min(1,t)+dz*t,.16)){ d=Math.max(.4,t-.35); break; }
@@ -51,7 +51,7 @@ const places=(()=>{ const WANT=[/^Hall 1$/,/^Tutorial Block$/,/^Old Lecture Hall
     step(now){ if(now-t0<250) return; t0=now; for(const p of L) if(!got.has(p.n)&&dist(p)<p.r) { find(p); break; }
       if(goal&&dist(goal)<goal.r){ showHint('You have arrived: '+goal.n,3500); goal=null; }
       const g=goal||left().sort((a,b)=>dist(a)-dist(b))[0]; this.aim=g||null; const q=$('quest'); if(g){ q.querySelector('b').textContent=g.n; q.querySelector('small').textContent=`${goal?'Going to':'Nearest new place'} · ${km(dist(g))}`; q.querySelector('i').style.transform=`rotate(${(wk.yaw-Math.atan2(-(g.x-wk.x),-(g.z-wk.z)))*180/Math.PI}deg)`; } else { q.querySelector('b').textContent='Every place found'; q.querySelector('small').textContent='The whole campus is yours'; }
-      const b=!you.ride&&nearBike(), pr=$('prompt'); pr.classList.toggle('on',!!b); if(b) pr.lastChild.textContent=b===you.bike?' Ride your cycle':' Borrow this cycle'; } };
+      const b=!you.ride&&nearBike(), pr=$('prompt'); pr.classList.toggle('on',!!b); if(b) pr.lastChild.textContent=b.own?' Ride your cycle':b===you.bike?' Ride this cycle':' Borrow this cycle'; } };
 })();
 
 /* ---- keys ---- */

@@ -35,7 +35,7 @@ const rainMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,unifor
       p.z=uO.z-b.z*.5+mod(seed.z*b.z-uO.z+uT*1.2,b.z);
       p.y=uO.y-b.y*.5+mod(seed.y*b.y-uO.y-uT*26.,b.y);
       p+=tip*vec3(-.22,2.4,-.1)*(b.x/200.+.4);
-      vA=(1.-tip*.7); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      vA=(1.-tip*.7)*(b.y<100.?smoothstep(.0,.25,p.y):1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
   fragmentShader:`uniform vec3 uCol; uniform float uA; varying float vA; void main(){ gl_FragColor=vec4(uCol,uA*vA); }`});
 let rainLines;
 { const seed=new Float32Array(NRAIN*6), tip=new Float32Array(NRAIN*2), pos=new Float32Array(NRAIN*6);

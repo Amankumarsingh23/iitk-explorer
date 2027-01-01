@@ -7,11 +7,15 @@ function lampOk(x,z,minD){ const cx=Math.floor(x/minD), cz=Math.floor(z/minD);
 function addLamp(l,minD){ if(!lampOk(l[0],l[1],minD)) return; lamps.push(l); const k=Math.floor(l[0]/minD)+','+Math.floor(l[1]/minD); (lampGrid.get(k)||lampGrid.set(k,[]).get(k)).push(l); }
 // evenly spaced street lamps: one every 42 m along every road, alternating sides, never closer than 30 m to another lamp
 //  (the OSM lamp points are bunched on a few roads, so they are not used for placement)
+const segDist=(x,z,a,b)=>{ const dx=b[0]-a[0], dz=b[1]-a[1], k=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1))); return Math.hypot(x-a[0]-dx*k,z-a[1]-dz*k); };
+const boxes=new Map(vehicular.map(q=>{ const X=q.pts.map(p=>p[0]), Z=q.pts.map(p=>p[1]); return [q,[Math.min(...X)-20,Math.max(...X)+20,Math.min(...Z)-20,Math.max(...Z)+20]]; })), inBox=(q,x,z)=>{ const b=boxes.get(q); return x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]; };
 const MAIN=new Set(['trunk','trunk_link','primary','primary_link','secondary','secondary_link','tertiary','tertiary_link','unclassified']);
 for(const v of vehicular.slice().sort((a,b)=>b.w-a.w)){ if(v.t==='runway'||v.t==='taxiway') continue;
   rr(0,1); let side=1;                                   // (keeps the random sequence for the trees etc. unchanged)
-  walk(v.pts,48,20,(x,z,dx,dz)=>{ const off=v.w/2+0.9; const px=x-dz*off*side, pz=z+dx*off*side; side=-side;
-    addLamp([px,pz,-dz*side,dx*side],34); });
+  walk(v.pts,48,20,(x,z,dx,dz)=>{ const sd=side, at=off=>[x-dz*off*sd,z+dx*off*sd,-dz*sd,dx*sd], n=lamps.length; side=-side;
+    addLamp(at(v.w/2+0.9),34); if(lamps.length===n) return;
+    // stand it at the outer edge of the footpath, unless a wall, a building or another road is there
+    const o=at(v.w/2+1.62), [ox,oz]=o; if(!bInfo.some(b=>Math.abs(b.cx-ox)<90&&Math.abs(b.cz-oz)<90&&pip(ox,oz,b.outer))&&hallWall.nearest(ox,oz)[0]>.3&&!vehicular.some(q=>q!==v&&inBox(q,ox,oz)&&q.pts.some((p,i)=>i&&segDist(ox,oz,q.pts[i-1],p)<q.w/2+.3))) lamps[n]=o; });
 }
 for(const l of xLamps) addLamp(l,5);
 let lampGlow, lampHeads, lampPools, poolMat, headMat;
