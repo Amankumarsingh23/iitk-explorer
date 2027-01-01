@@ -83,6 +83,10 @@ const wardrobe=(()=>{ const ROWS=256, COLS=16, data=new Float32Array(ROWS*COLS*4
   // you: always the maroon top and the backpack; a hoodie in the cold months
   function you(ctx={}){ const P=bodyOf(20270106); Object.assign(P,{fem:0,old:0,H:1.74,build:'avg',legK:1.013,torK:1.013,headK:1,girth:1,limb:1,shW:1.01,hipW:1,skin:SKIN[3].clone(),hairC:HAIR[1],turban:null,hair:'short',beard:0,glasses:0,faceW:1,jaw:1,face:.5,gait:[1,1,0,1]});
     const cold=ctx.season==='winter'; P.o={kind:cold?'hoodie':'tee',leg:'jeans',top:C('#7a1420'),bottom:C('#26324a'),acc:INNER[0],shoe:SNEAK[0],bag:C('#1b2440'),hat:C('#7a1420'),extra:EXTRA[0],pat:0,legPat:2,sleeve:cold?.88:1.21,topHem:cold?.80:.84,legHem:.09,topLoose:cold?.16:.07,botLoose:.06,skirt:0,neck:cold?2:0,headwear:0,foot:0,bagMode:1,carry:0,umbrella:0,bagSize:1.05}; P.hairNow=P.hair; return P; }
+  // a guard at a gate: plain shirt, plain dark trousers, cap or beret, a dark jacket in winter, an umbrella beside the gateway. A guess, with no badge and no name
+  function guard(seed,ctx={}){ const P=bodyOf(seed), {pick,ch}=tools(seed^0x2545f491), cold=ctx.season==='winter', navy=C('#1f2533'); P.old=0; P.glasses=ch(.15)?1:0; if(P.H<1.56){ P.legK*=1.04; P.torK*=1.04; }
+    P.o={kind:cold?'jacket':'shirt',leg:'chino',top:cold?C('#3a424c'):C('#9fa9b3'),bottom:navy,acc:INNER[0],shoe:C('#17181b'),bag:BAG[0],hat:P.turban||navy,extra:EXTRA[0],extra2:BROLLY[0],pat:cold?4:6,legPat:0,sleeve:cold||ctx.season==='autumn'?.88:1.17,topHem:cold?.80:.94,legHem:.09,topLoose:cold?.14:.05,botLoose:.08,skirt:0,neck:1,headwear:P.turban?2:ch(.5)?1:3,foot:0,bagMode:0,carry:0,umbrella:ctx.gate?1:0,bagSize:1};
+    P.hairNow=P.turban?'crop':['pony','plait','open','longer'].includes(P.hair)?(P.fem?'bun':'crop'):'crop'; P.gait=[1,1,-.3,1]; return P; }
   /* ---- one row of the texture ----
      0 skin · woman's shape    1 top · pattern          2 legs · where they end     3 hair · style
      4 shoes · kind            5 bag · how it is worn   6 second colour · sleeve end 7 headwear · which
@@ -96,5 +100,5 @@ const wardrobe=(()=>{ const ROWS=256, COLS=16, data=new Float32Array(ROWS*COLS*4
   const sig=row=>{ let h=0; for(let i=row*COLS*4;i<(row+1)*COLS*4;i++) h=(Math.imul(h,31)+Math.round(data[i]*4096))|0; return h; };      // a number that stands for the whole look
   // hip height on a cycle: the saddle comes down for short legs, so that every rider reaches the pedals (the same sum as in the shader)
   const rideHip=legK=>Math.min(.98,.21+Math.sqrt(Math.max(.01,(.79*legK)**2-.029)));
-  return {tex,ROWS,COLS,person,you,write,sig,rideHip,bodyOf,dress};
+  return {tex,ROWS,COLS,person,you,guard,write,sig,rideHip,bodyOf,dress};
 })();

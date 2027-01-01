@@ -25,8 +25,8 @@ function stepPlayer(dt,now){ const k=you.intro?{}:wk.keys; placeBike();
   else { wk.yaw+=turn*dt*1.8; sound.rush=0; const mag=Math.min(1,Math.hypot(fw,st)), sp=(run?RUN_V:WALK_V)*(mag>.05?mag:0), a=Math.atan2(st,fw), fx=-Math.sin(wk.yaw), fz=-Math.cos(wk.yaw), mx=(fx*Math.cos(a)-fz*Math.sin(a))*sp, mz=(fz*Math.cos(a)+fx*Math.sin(a))*sp;
     const q=1-Math.exp(-dt*(mag>.05?9:12)); wk.vx+=(mx-wk.vx)*q; wk.vz+=(mz-wk.vz)*q; const ox=wk.x,oz=wk.z; if(Math.hypot(wk.vx,wk.vz)>.02) [wk.x,wk.z]=solid.move(ox,oz,wk.vx*dt,wk.vz*dt);
     const went=Math.hypot(wk.x-ox,wk.z-oz), v=went/Math.max(dt,.001), b0=you.ph; if(v>.25) you.h+=angDiff(you.h,Math.atan2(wk.vx,wk.vz))*Math.min(1,dt*9);
-    const stride=run?2.9:1.95; you.ph+=went*6.2832/stride; if(Math.floor(you.ph/Math.PI)>Math.floor(b0/Math.PI)) sound.footstep(run,surfAt(wk.x,wk.z)!==0);      // one sound per foot
-    you.amp+=(Math.min(run?1.45:1,v/1.9)-you.amp)*Math.min(1,dt*8); you.roll*=Math.exp(-dt*8); }
+    const gt=crowd.gait(v,1.013); you.ph+=went*6.2832/gt.D; if(Math.floor(you.ph/Math.PI)>Math.floor(b0/Math.PI)) sound.footstep(run,surfAt(wk.x,wk.z)!==0);      // one sound per foot, and a step as long as the legs really take (js/explore/people.js)
+    you.amp+=(gt.amp-you.amp)*Math.min(1,dt*8); you.roll*=Math.exp(-dt*8); }
   const gy=gndY(wk.x,wk.z); you.gy=(you.gy??gy)+(gy-(you.gy??gy))*Math.min(1,dt*12); you.x=wk.x; you.z=wk.z; you.y=you.gy; if(you.ride) you.bike.y=you.y;
   // --- camera: on your shoulder, pulled in when a wall is in the way
   const want=you.third?(you.ride?4.7+Math.abs(you.sp)*.12:3.5):0, cp=Math.cos(wk.pitch), dx=Math.sin(wk.yaw)*cp, dz=Math.cos(wk.yaw)*cp, dy=-Math.sin(wk.pitch); const rx=Math.cos(wk.yaw)*(you.ride?.0:.42), rz=-Math.sin(wk.yaw)*(you.ride?.0:.42);

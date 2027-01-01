@@ -3,7 +3,7 @@
 // Nothing in this file runs in the normal game.
 /* ================= EXPLORER · LINE-UP (development) ================= */
 const lineUp=(()=>{ let on=false; try{ on=new URLSearchParams(location.search).has('people'); }catch(e){}
-  const N=16, AT=[-117,471], ROWS=['front','side','back','walk','cycle'], st={row:'front',i0:0,n:N,fov:18}; if(!on) return {on,N};
+  const N=16, AT=[-117,471], ROWS=['front','side','back','walk','cycle'], st={row:'front',i0:0,n:N,fov:18,v:1.4};      // v: walking speed in the walking row · hold: a fixed point in the step · talk: hands and heads as in a group if(!on) return {on,N};
   let grp=null, h0=0, y0=0, t=0;
   // a grey floor and a grey wall, turned so that the morning sun falls on the people from the front left
   function stage(){ live=false; timeAnim=null; simMs=istDay0(simMs)+10.5*3600000; atmosDirty=true; updateSun(); h0=Math.atan2(LIGHT_DIR.x,LIGHT_DIR.z)+.6; y0=gndY(AT[0],AT[1])+.3; grp=new THREE.Group();
@@ -14,6 +14,6 @@ const lineUp=(()=>{ let on=false; try{ on=new URLSearchParams(location.search).h
     step(dt){ if(!grp) stage(); t+=dt; const f=[Math.sin(h0),Math.cos(h0)], u=[f[1],-f[0]], ride=st.row==='cycle', sp=ride?2.15:.95, turn=st.row==='front'?0:st.row==='back'?Math.PI:Math.PI/2;
       wk.x=AT[0]; wk.z=AT[1]; const hw=st.n*sp/2+.5, tf=Math.tan(st.fov*Math.PI/360), d=Math.max(hw/(tf*camera.aspect),1.12/tf); if(camera.fov!==st.fov){ camera.fov=st.fov; camera.updateProjectionMatrix(); }
       camera.position.set(AT[0]+f[0]*d,y0+.98,AT[1]+f[1]*d); camera.lookAt(AT[0],y0+.98,AT[1]);
-      for(let k=0;k<st.n;k++){ const i=st.i0+k, o=(k-(st.n-1)/2)*sp; crowd.cast(k,i,AT[0]+u[0]*o,y0,AT[1]+u[1]*o,h0+turn,st.row==='walk'?[t*5.5+i*.7,0,1,0]:ride?[t*3.4+i,1,0,0]:[i*1.3,0,0,0],ride?t*9:null); }
+      for(let k=0;k<st.n;k++){ const i=st.i0+k, o=(k-(st.n-1)/2)*sp; const P=crowd.line[i], g=P?crowd.gait(st.v,P.legK,P.gait[0]):{amp:1,D:1.6}; crowd.cast(k,i,AT[0]+u[0]*o,y0,AT[1]+u[1]*o,h0+turn,st.row==='walk'?[st.hold??(t*st.v*6.2832/g.D+i*.7),0,g.amp,0]:ride?[t*3.4+i,1,0,0]:[i*1.3,0,0,st.talk||0],ride?t*9:null); }
       crowd.castEnd(st.n,ride?st.n:0); } };
 })();
