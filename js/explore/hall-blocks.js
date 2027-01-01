@@ -1,6 +1,6 @@
 // Explorer: the room blocks of Hall 1 as on Aman's photos, for walk mode only. Window side (photos 01, 02): cream pillar, dark slit, brick, window, brick, dark slit.
 // Corridor side (photo 09, Hall 2): one row of rooms, and in front of them on every floor an open corridor with pillars, a low wall, a flat rail and a deep beam.
-// The ground floor corridors can be walked and cycled: they are open at both ends, and wherever a path or a covered walkway meets them. The map view keeps its own look.
+// The ground floor corridors can be walked and cycled: they have no railing, so one can step in and out between any two pillars (Aman). The map view keeps its own look.
 /* ================= EXPLORER · HALL BLOCKS ================= */
 const hallBlocks=(()=>{ const GAL=2.2, FL=3.3, BAY=4.2, TOP=.14, BAND=.9, ROOMS=16, N0=ROOMS+2;      // Aman: 16 rooms on a floor, bathrooms in the middle: 8 rooms, 2 bays of bathrooms, 8 rooms. Every corridor is on the right as you stand at the front gate: south
   const nBay=L=>L>40?N0:Math.max(1,Math.round(L/BAY)), bath=(k,n)=>n===N0&&(k===ROOMS/2||k===ROOMS/2+1);
@@ -33,34 +33,30 @@ const hallBlocks=(()=>{ const GAL=2.2, FL=3.3, BAY=4.2, TOP=.14, BAND=.9, ROOMS=
   function plain(F,fl,H,g=0,hasGal=false){ const L=F.L, w=L-g, n=Math.max(1,Math.round(w/BAY)), b=w/n; roofBand(F,H);
     for(let k=0;k<=n;k++){ const t=Math.min(L-.18,Math.max(g+.18,g+k*b)); bar(F,t-.18,t+.18,-.02,.20,0,H-BAND,CREAM,'flr'); }
     for(let f=1;f<fl;f++) bar(F,g,L,0,.09,f*FL-.14,f*FL+.12,CREAM,'ftb'); bar(F,g,L,0,.06,0,.35,CREAM,'ft'); fr(F,g,L,.3,H-BAND+.05,0,BRICK); }
-  function corridor(F,fl,H,closed,open){ const L=F.L, n=nBay(L), b=L/n, I=-GAL; roofBand(F,H);
+  function corridor(F,fl,H,closed){ const L=F.L, n=nBay(L), b=L/n, I=-GAL; roofBand(F,H);
     for(let k=0;k<=n;k++){ const t=Math.min(L-.18,Math.max(.18,k*b)); bar(F,t-.18,t+.18,-.36,.05,0,H-BAND,CREAM,'filr',.3); }
     for(let f=0;f<fl;f++){ const y=f?f*FL:TOP, B=f*FL, yc=f===fl-1?H-BAND+.02:B+FL-.16;
       hz(F,0,L,I,0,y,1,FLOOR,1); hz(F,0,L,I,0,yc,-1,CEIL,1); if(f) bar(F,0,L,-.05,.09,B-.18,B+.03,CREAM,'ftb'); else fr(F,0,L,0,TOP,0,CONC);
       for(let k=0;k<n;k++){ const t0=Math.max(.36,k*b+.18), t1=Math.min(L-.36,(k+1)*b-.18), c=(k+.5)*b;
         if(closed[k]) fr(F,k*b,(k+1)*b,y,yc,-.04,ROOM,.6,-1);
-        else { if(f||!open[k]){ bar(F,t0,t1,-.24,-.04,y,B+.44,CREAM,'fit',.25); bar(F,t0,t1,-.33,.03,B+.82,B+.97,CREAM,'fitb',.2); }
+        else { if(f){ bar(F,t0,t1,-.24,-.04,y,B+.44,CREAM,'fit',.25); bar(F,t0,t1,-.33,.03,B+.82,B+.97,CREAM,'fitb',.2); }
           bar(F,t0,t1,-.17,-.03,B+2.2,B+2.60,CREAM,'fitb',.25); bar(F,t0,t1,-.20,0,B+2.9,yc,CREAM,'fib',.4); }
         // the wall of the rooms: one door to a room, set back, with a slatted vent over it
         const p=c-.58, q=c+.58, h=B+2.62; if(bath(k,n)&&bath(k-1,n)) fr(F,k*b,(k+1)*b,y,yc,I,ROOM,GAL); else { fr(F,k*b,p,y,yc,I,ROOM,GAL); fr(F,q,(k+1)*b,y,yc,I,ROOM,GAL); fr(F,p,q,h,yc,I,ROOM,GAL); sd(F,p,I-.18,I,y,h,1,ROOM,GAL); sd(F,q,I-.18,I,y,h,-1,ROOM,GAL); hz(F,p,q,I-.18,I,h,-1,ROOM,GAL); glass(F,p,q,y,h,I-.18,DOOR,seed(F,c,f)); }
         if(k%2===0) bar(F,c-.6,c+.6,I/2-.035,I/2+.035,yc-.06,yc,TUBE,'filrb'); }
       bar(F,0,L,I,I+.03,B+2.76,B+2.79,CONC,'ftb',GAL); } }
-  // where the ground floor corridor is open: at paths and roads that reach it, and at the covered walkways
-  const ways=[...footways,...vehicular], halls=(window.__h13cor||[]).filter(c=>c[5]==='r');
-  const isOpen=(F,t0,t1)=>{ for(let t=t0+.3;t<t1;t+=.4){ const [x,z]=F.at(t,.7); if(halls.some(c=>x>c[0]&&x<c[1]&&z>c[2]&&z<c[3])) return true; }
-    const A=F.at(t0,0), B=F.at(t1,0); for(const w of ways) for(let i=1;i<w.pts.length;i++){ const p=w.pts[i-1], q=w.pts[i], ex=q[0]-p[0], ez=q[1]-p[1], l=Math.hypot(ex,ez)||1, k=1+.6/l, dx=B[0]-A[0], dz=B[1]-A[1], d=dx*ez-dz*ex; if(Math.abs(d)<1e-6) continue; const px=p[0]-ex*.6/l, pz=p[1]-ez*.6/l, s=((px-A[0])*ez-(pz-A[1])*ex)/d, r=((px-A[0])*dz-(pz-A[1])*dx)/d; if(s>=0&&s<=1&&r>=0&&r<=k+.6/l) return true; } return false; };
   for(const b of bInfo){ if(!b.blk) continue; const o=b.outer, H=b.H, fl=Math.max(1,Math.round((H-.7)/FL)), S=[], E=o.map((p,i)=>{ const q=o[(i+1)%o.length], L=Math.hypot(q[0]-p[0],q[1]-p[1]), u=[(q[0]-p[0])/L,(q[1]-p[1])/L]; let n=[u[1],-u[0]]; if(pip((p[0]+q[0])/2+n[0]*.3,(p[1]+q[1])/2+n[1]*.3,o)) n=[-n[0],-n[1]]; return {p,q,L,u,n,i}; });
     const main=E.slice().sort((p,q)=>q.L-p.L)[0], want=main.n[1]>0?1:-1, gn=[main.n[0]*want,main.n[1]*want], dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
     const along=E.filter(e=>dot(e.n,gn)>.9), base=along.reduce((a,e)=>e.L>a.L?e:a), off=e=>dot([e.p[0]-base.p[0],e.p[1]-base.p[1]],gn), flat=along.filter(e=>Math.abs(off(e))<1.3), pts=flat.flatMap(e=>[e.p,e.q]).sort((a,c)=>dot(a,base.u)-dot(c,base.u));
-    const G=frame(pts[0],pts.at(-1),gn), n=nBay(G.L), bw=G.L/n, tOf=p=>dot([p[0]-G.a[0],p[1]-G.a[1]],G.u); const closed=[], open=[];
-    for(let k=0;k<n;k++){ let cover=0; for(const e of along) if(!flat.includes(e)){ const t=[tOf(e.p),tOf(e.q)].sort((x,y)=>x-y); cover+=Math.max(0,Math.min(t[1],(k+1)*bw)-Math.max(t[0],k*bw)); } closed[k]=cover>bw*.25; open[k]=!closed[k]&&isOpen(G,k*bw,(k+1)*bw); }
-    corridor(G,fl,H,closed,open); gals.push({b,F:G});
+    const G=frame(pts[0],pts.at(-1),gn), n=nBay(G.L), bw=G.L/n, tOf=p=>dot([p[0]-G.a[0],p[1]-G.a[1]],G.u); const closed=[];
+    for(let k=0;k<n;k++){ let cover=0; for(const e of along) if(!flat.includes(e)){ const t=[tOf(e.p),tOf(e.q)].sort((x,y)=>x-y); cover+=Math.max(0,Math.min(t[1],(k+1)*bw)-Math.max(t[0],k*bw)); } closed[k]=cover>bw*.25; }
+    corridor(G,fl,H,closed); gals.push({b,F:G});
     for(const e of E){ if(flat.includes(e)||e.L<.3) continue; const F=frame(e.p,e.q,e.n), end=Math.abs(dot(e.n,gn))<.5&&[e.p,e.q].find(p=>Math.hypot(p[0]-G.a[0],p[1]-G.a[1])<.5||Math.hypot(p[0]-G.b[0],p[1]-G.b[1])<.5);
       if(end){ const first=Math.hypot(F.a[0]-end[0],F.a[1]-end[1])<.5, far=first?F.b:F.a, r=[end[0]-gn[0]*GAL,end[1]-gn[1]*GAL]; plain(frame(r,far,e.n),fl,H); roofBand(F,H); S.push([...r,...far]);      // the open end of the corridor: railings on the upper floors
         const R=frame(end,r,e.n); for(let f=1;f<fl;f++){ const B=f*FL; bar(R,.1,R.L,-.24,-.04,B,B+.44,CREAM,'fit',.25); bar(R,.1,R.L,-.33,.03,B+.82,B+.97,CREAM,'fitb',.2); bar(R,0,R.L,-.05,.09,B-.18,B+.03,CREAM,'ftb'); } fr(R,0,R.L,0,TOP,0,CONC); for(let f=0;f<fl;f++) bar(R,0,R.L,-.20,0,f*FL+2.75,(f+1)*FL-.14,CREAM,'fib',.3); }
       else { (dot(e.n,gn)<-.9&&e.L>12?windows:plain)(F,fl,H); S.push([...e.p,...e.q]); } }
     S.push([...G.at(0,-GAL),...G.at(G.L,-GAL)]);
-    for(let k=0;k<n;k++) if(closed[k]||!open[k]) S.push([...G.at(k*bw,-.14),...G.at((k+1)*bw,-.14)]); for(let k=0;k<=n;k++){ const t=Math.min(G.L-.18,Math.max(.18,k*bw)); S.push([...G.at(t-.17,-.16),...G.at(t+.17,-.16)],[...G.at(t,-.33),...G.at(t,.02)]); }
+    for(let k=0;k<n;k++) if(closed[k]) S.push([...G.at(k*bw,-.14),...G.at((k+1)*bw,-.14)]); for(let k=0;k<=n;k++){ const t=Math.min(G.L-.18,Math.max(.18,k*bw)); S.push([...G.at(t-.17,-.16),...G.at(t+.17,-.16)],[...G.at(t,-.33),...G.at(t,.02)]); }
     segs.set(b,S); footways.push({pts:[G.at(.4,-GAL/2-.05),G.at(G.L-.4,-GAL/2-.05)],w:.8,t:'footway',gal:1}); }      // students use the corridors too
   const inside=(x,z,m=0)=>gals.some(({F})=>{ const dx=x-F.a[0], dz=z-F.a[1], t=dx*F.u[0]+dz*F.u[1], o=dx*F.n[0]+dz*F.n[1]; return t>-m&&t<F.L+m&&o>-GAL-m&&o<m; });
   if(!gals.length) return null;

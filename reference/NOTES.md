@@ -32,7 +32,7 @@ The photos are in `reference/photos/`. They stay on this laptop (git ignores the
 - Aman (corrects the earlier note): in Hall 1 every corridor is on the same side, on your right as you stand in front of the gate (south). Each floor of a block has 16 rooms, with the bathrooms in the middle. Every room door has its own colour.
 - Aman: the blocks are joined to the front gate through paths and corridors, and cycles are ridden in the ground floor corridors.
 - Seen: thick square cream pillars, a low solid wall, a gap, a wide flat rail at waist height, a deep beam under the ceiling. Smooth dark grey cement floor with thin joints. Cream wall, blue-grey doors set back, a slatted vent above each. White ceiling.
-- In the game: `js/explore/hall-blocks.js`, walk mode only, Hall 1 only. Halls 2 and 5 are back to the look of the map until there are photos. Ground floor corridors can be walked and cycled; the upper floors can only be seen.
+- In the game: `js/explore/hall-blocks.js`, walk mode only, Hall 1 only. Halls 2 and 5 are back to the look of the map until there are photos. Ground floor corridors can be walked and cycled, and have no railing: people step down anywhere (Aman). The upper floors can only be seen.
 
 ## Front of Hall 1 (10 to 13)
 - Aman: **the map made by the friends is the truth. Do not change its buildings or add roads that are not real.** Only blocked entrances may be opened.
