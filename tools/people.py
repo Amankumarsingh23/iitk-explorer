@@ -23,7 +23,7 @@ def pair(l, r):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='lineup'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--rows', default='front,side,back,walk,cycle')
     ap.add_argument('--hour', type=float, default=0); ap.add_argument('--weather', default=''); ap.add_argument('--season', default=''); ap.add_argument('--same', action='store_true')
-    ap.add_argument('--browser', default=''); ap.add_argument('--three', default=''); ap.add_argument('--frames', type=int, default=8); a = ap.parse_args()
+    ap.add_argument('--close', default='', help='also close pictures of these people, four at a time: 0,4,8,12'); ap.add_argument('--browser', default=''); ap.add_argument('--three', default=''); ap.add_argument('--frames', type=int, default=8); a = ap.parse_args()
     out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); errors = []
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
@@ -50,6 +50,9 @@ def main():
             sheet = Image.new('RGB', (strips[0].width, sum(s.height for s in strips))); y = 0
             for s in strips: sheet.paste(s, (0, y)); y += s.height
             sheet.save(out / f'{row}.png'); print('saved', out / f'{row}.png', flush=True)
+        for i0 in [int(q) for q in a.close.split(',') if q]:
+            for row in a.rows.split(','):
+                pg.evaluate('([r,i,n])=>__people.show(r,i,n)', [row, i0, 2 if row == 'cycle' else 4]); pg.evaluate(WAIT, a.frames); pg.screenshot(path=str(out / f'close-{row}-{i0}.png'))
         t = pg.evaluate('(()=>{ const I=__api.renderer.info.render; return [I.triangles,I.calls]; })()'); print('line-up frame:', t[0], 'triangles,', t[1], 'draw calls')
         pg.close()
         if a.same:      # the normal game: note who everyone is, change the hour, the rain and the season's crowd, and compare
