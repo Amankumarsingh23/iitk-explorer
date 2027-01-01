@@ -31,6 +31,7 @@
         const t=Math.max(0,Math.min(1,((d.x-a[0])*dx+(d.z-a[1])*dz)/L)); const dd=Math.hypot(d.x-a[0]-t*dx,d.z-a[1]-t*dz);
         if(dd<bd){ bd=dd; const l=Math.sqrt(L); best={x:a[0]+t*dx,z:a[1]+t*dz,ux:dx/l,uz:dz/l,H:b.H}; } } }
     if(!best) continue;
+    mapDoors.push({...best,main:d.t==='entrance_main'});
     const main=d.t==='entrance_main', ang=Math.atan2(best.uz,best.ux), nx=best.uz, nz=-best.ux; // outward normal for CCW ring
     const w=main?3.2:1.7, h=Math.min(main?3.4:2.5,best.H-0.5);
     box(doorG,best.x+nx*0.1,best.z+nz*0.1,w,0.3,0,h,ang,main?mainC:doorC);

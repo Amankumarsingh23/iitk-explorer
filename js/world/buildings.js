@@ -68,7 +68,9 @@ const bInfo=[];
 const STY=STYLES.styles;   // building colours: edit data/styles.json
 const decos=[];
 // walking: hand-made parts that js/explore/hall-blocks.js replaces, as ranges of triangles, and the pillars of the covered walkways [x, z, first, last triangle]
-const walkSkip={walls:[],dg:[],glowW:[],glowS:[],glowF:[]}, corPosts=[];
+const walkSkip={walls:[],roofs:[],dg:[],glowW:[],glowS:[],glowF:[]}, corPosts=[];
+// what stands on the flat roofs, and the doors on the map: js/explore/lived.js dresses them while walking. b: the building's place in bInfo, w d h: size, t: its triangles in roofs
+const roofTops=[], mapDoors=[];
 let _rSave=null;
 for(const b of data.buildings){
   if(b.hx&&_rSave===null) _rSave=R.st();
@@ -126,8 +128,9 @@ for(const b of data.buildings){
         // keep away from edge
         let ok=true; for(const q of [[3,0],[-3,0],[0,3],[0,-3]]) if(!pip(x+q[0],z+q[1],outer)) ok=false; if(!ok) continue;
         const tank=R()<0.35;
-        if(tank) box(roofG,x,z,2.4,2.4,Hr,1.8,ang,C('#3d4a57'));
-        else box(roofG,x,z,rr(2.5,6),rr(2,4),Hr,rr(1,2.4),ang,rc.clone().multiplyScalar(1.08));
+        const t0=roofG.p.length/9, [w,d,h]=tank?[2.4,2.4,1.8]:[rr(2.5,6),rr(2,4),rr(1,2.4)];
+        box(roofG,x,z,w,d,Hr,h,ang,tank?C('#3d4a57'):rc.clone().multiplyScalar(1.08));
+        if(!b.cust) roofTops.push({b:bInfo.length,x,z,w,d,h,y:Hr,ang,tank,t:[t0,roofG.p.length/9]}); if(tank&&!b.cust) walkSkip.roofs.push(roofTops.at(-1).t);
         k++;
       }
     }
@@ -145,7 +148,7 @@ for(const b of data.buildings){
   oc.fillStyle='#fff'; ctxPoly(oc,rings); oc.fill('evenodd'); oc.lineWidth=5*pxPerM; oc.stroke();
   ac.fillStyle='#fff'; ac.beginPath(); for(const r of rings){ r.forEach((p,i)=>i?ac.lineTo(toAo(p[0]),toAo(p[1])):ac.moveTo(toAo(p[0]),toAo(p[1]))); ac.closePath(); } ac.fill('evenodd');
   const [cx,cz]=centroid(outer);
-  const bi={cx,cz,H,area,outer,w0,w1:wallG.p.length/3,r0,r1:roofG.p.length/3,cat:null,name:b.n?cleanName(b.n):null,blk,skin}; bInfo.push(bi); if(blk||skin) walkSkip.walls.push([w0/3,wallG.p.length/9]);
+  const bi={cx,cz,H,area,outer,w0,w1:wallG.p.length/3,r0,r1:roofG.p.length/3,cat:null,name:b.n?cleanName(b.n):null,blk,skin,flat:!didHip,holes:rings.slice(1),st,t}; bInfo.push(bi); if(blk||skin) walkSkip.walls.push([w0/3,wallG.p.length/9]);
   const svc=b.n&&/^(central store|security control room|electrical maintenance office|central ac plant|atmospheric monitoring station)/i.test(b.n);
   if(svc) labels.push({name:cleanName(b.n),short:cleanName(b.n).replace(/\s*\(.*\)$/,''),x:cx,z:cz,y:H+2,rank:Math.sqrt(area),tier:3.5,kind:'blk',cat:'civic',size:Math.sqrt(area)});
   else if(b.n && (!SKIP.test(b.n) || (/^Hall ?\d/i.test(b.n)&&!/gym/i.test(b.n)))){

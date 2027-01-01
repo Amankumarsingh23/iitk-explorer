@@ -17,6 +17,7 @@ const solid=(()=>{ const CELL=4, G=new Map(), seen=new Set(), key=(i,j)=>i*4096+
   for(const c of cars){ const ux=Math.cos(c[2]),uz=Math.sin(c[2]); for(const k of [-1.3,0,1.3]) circle(c[0]+ux*k,c[1]+uz*k,.9); }
   for(const t of treeKit.trees) circle(t.x,t.z,.3*t.s);
   for(const l of lamps) circle(l[0],l[1],.12);
+  for(const d of lived.dust) for(const s of [-.3,.3]) circle(d.x+d.n[1]*s,d.z-d.n[0]*s,.26);      // the dustbins beside the roads
   const LIM=EXT-25, hit=(x,z,r,cb)=>{ const i0=Math.floor((x-r+EXT)/CELL),i1=Math.floor((x+r+EXT)/CELL),j0=Math.floor((z-r+EXT)/CELL),j1=Math.floor((z+r+EXT)/CELL);
     for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++) for(const id of G.get(key(i,j))||[]){ const s=S[id], dx=s[2]-s[0], dz=s[3]-s[1], L=dx*dx+dz*dz, t=L?Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/L)):0;
       const ex=x-s[0]-dx*t, ez=z-s[1]-dz*t, d=Math.hypot(ex,ez), rr=r+s[4]; if(d<rr&&cb(ex,ez,d,rr)) return true; } return false; };

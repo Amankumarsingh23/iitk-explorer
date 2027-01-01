@@ -126,6 +126,7 @@ used from any other file.
 | File | What it does |
 | --- | --- |
 | `js/explore/surfaces.js` | Close-up texture on grass, roads, paving, brick and plaster, and window reflections. Only while walking. |
+| `js/explore/lived.js` | Small things on buildings: clothes, pipes, Wi-Fi points, AC units, roof tanks, and dustbins along the roads. Only while walking and near you. |
 | `js/explore/nature.js` | Leafy trees, bushes and grass near the walker, swapped in for the simple ones. |
 | `js/explore/solid.js` | What you can't walk through: walls, fences, trees, lamp posts, parked cars. |
 | `js/explore/sky.js` | Clouds, fog, winter morning mist and warm low sun at street level. |

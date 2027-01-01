@@ -43,3 +43,13 @@ Everything about the real campus that is still a guess in the game. Answer in an
 
 ## Academic area
 15. Where exactly does the wall run on the north side and west of 6th Avenue? What is inside is confirmed, the line itself is a guess.
+
+## Small things on the buildings
+30. **Wi-Fi points**: how many are on a floor, and where? Now four on each floor of a Hall 1 block, under the beam of the corridor, and two on the outside wall of the other blocks. Is the small white box of photo 09 one of them?
+31. **LAN**: is there one cabinet on each floor, and does a cable go to every room? Now so in Hall 1, with the cabinet at the bathrooms.
+32. **Room doors**: which colours does each block have? Now a mix of faded blue-grey (photo 09), green, maroon, brown and cream.
+33. **Roofs**: which buildings have black tanks and which white, and how many? Now mixed, in groups over the bathrooms where these are known.
+34. **AC units**: which academic buildings have them outside, and on which side? Now loose rows under some windows.
+35. **Coolers and fans**: do the halls have window coolers, and are the round things of photo 02 exhaust fans?
+36. **Notice boards and tube lights**: where do they hang at the academic entrances?
+37. **Dustbins**: what do the real ones look like? Now green and blue, in a steel frame beside the roads and standing with a lid in the corridors.

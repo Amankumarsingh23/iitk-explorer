@@ -99,3 +99,14 @@ Photos of both gates of Hall 1, the long front, a corridor, the courtyard, the s
 
 ## Inside the hall corridors
 - In the game: `js/explore/corridors.js`, walk mode only. The corridor itself (pillars, roof, collisions) is still built in `js/landmarks/halls.js`. Its pillars, roof and light marble are a guess; Aman is fine with the marble (2027-01-01).
+
+## Small things on the buildings (01, 02, 09, 12, 13)
+- Seen: cream drainpipes beside the pillars (01), round openings that look like exhaust fans at the bathroom windows (02), clothes on lines between the pillars, slippers at the doors, a cable along the top of the wall and a small white box with a cable (09).
+- Aman: every floor of every block has several Wi-Fi points, and there are LAN connections.
+- In the game: `js/explore/lived.js`, walk mode only. It adds things to the walls, corridors, balconies and roofs that the map already has; no outline, height, door or stair was changed.
+- Halls: clothes, slippers, buckets, chairs and bins, drainpipes, fans, a few coolers with rust below. Fewer clothes in rain.
+- Wi-Fi and LAN: in the Hall 1 blocks four points on each floor, one cabinet a floor and a cable with a branch to every room. In the other hall blocks two points and one cabinet a floor, on the longest side. Also at hall and academic entrances and in the covered walkways.
+- Academic buildings: AC units in loose rows, notice boards with blank papers and tube lights at the entrances.
+- Flat roofs: round black or white tanks on low stands, pipes, a few antennas, railings only on the boxes of the map. The box tanks of the map are hidden while walking. Solar panels stay.
+- Dustbins: Aman wants them in every corridor corner of each hall, and along the roads at corners or every 200 m, so that the campus looks clean. In the game: one at each end of every hall corridor, on every floor that can be seen; halls whose corridors are inside have them at the ends of the blocks. Beside the roads a green and a blue one in a steel frame, never more than about 200 m apart.
+- Only what was seen or told above is known. Places, numbers and colours are guesses (see `DOUBTS.md`, 30 to 37).

@@ -74,7 +74,9 @@ const street=(()=>{ if(!GT) return null;
   const once=(m,on,mark=true)=>Object.assign(m,{stencilWrite:on,stencilRef:128,stencilFuncMask:128,stencilWriteMask:128,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:mark?THREE.ReplaceStencilOp:THREE.KeepStencilOp});
   for(const k in mats) once(mats[k],true);
   let lx=1e9, lz=1e9;
-  return { at, tiles, joins, y:(x,z)=>[0,PATH_Y,LANE_Y,TOP][at(x,z)],
+  // the nearest road edge within 3 m: how far, and the piece of road
+  const edge=(x,z)=>{ let e=9, s=null; for(const q of cellOf(RG,x,z)){ const d=dist(q,x,z)-q.hw; if(d<e){ e=d; s=q; } } return {e,s}; };
+  return { at, tiles, joins, roads, edge, inMap, y:(x,z)=>[0,PATH_Y,LANE_Y,TOP][at(x,z)],
     show(on){ group.visible=on; lx=1e9; for(const [o,r] of layers){ o.renderOrder=on?.9-r/100:r; once(o.material,on); if(back.has(o)) o.geometry.setIndex(on?back.get(o):null); if(o.userData.mapOnly) o.visible=!on; } if(rw) rw.visible=on; sky.renderOrder=on?.95:-10; once(skyMat,on,false); },
     step(x,z){ if(Math.hypot(x-lx,z-lz)<15) return; lx=x; lz=z; for(const [m,cx,cz,r,far] of tiles) m.visible=Math.hypot(cx-x,cz-z)<far+r; } };
 })();

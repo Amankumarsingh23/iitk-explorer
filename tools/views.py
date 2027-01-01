@@ -78,12 +78,16 @@ EXTRA = {                                                          # only when n
     'parked':   dict(at=(-180.5, 399), to=(-184, 392), pitch=-.22),
 }
 WALLS = {                                                          # walls and windows: --views walls
-    'front01':  dict(at=(-334, 513), to=(-334.5, 499), pitch=.16),              # Hall 1 block, stands like photo 01
+    'front01':  dict(at=(-329, 479.5), to=(-329.5, 491), pitch=.16),              # Hall 1 block, window side, stands like photo 01
+    'lawnup':   dict(at=(-353, 480), to=(-353.6, 471), pitch=.26),                # its corridors upstairs, seen from the lawn
+    'roofline': dict(at=(-470, 395), to=(-500, 345), pitch=.10),                # Hall 2, against the sky
+    'acwall':   dict(at=(45, 90), to=(40, 102), pitch=.20),                     # an academic wall (Faculty Building Annexe)
+    'entrance': dict(at=(-399, 308.7), to=(-440, 308.7), pitch=.06),                # into Hall 2
     'block02':  dict(at=(-466, 393), to=(-470, 358), pitch=.05),                # Hall 2 Block E, stands like photo 02
     'block1':   dict(at=(-318, 386), to=(-338, 396), pitch=.10),  
     'beside':   dict(at=(-330, 502.6), to=(-336, 499.4), pitch=.02),            # along a hall wall, for the depth of the windows
     'libglass': dict(at=(-104, 121), to=(-84, 110), pitch=.02),
-    'l20win':   dict(at=(-62, 300), to=(-47, 282), pitch=.10),
+    'l20win':   dict(at=(-91, 310), to=(-78, 304), pitch=.10),
     'wall08':   dict(at=(-231, 314.9), to=(-237, 312.6), pitch=-.05),            # stands like photo 08
     'gal1':     dict(at=(-334, 482), to=(-322, 491), pitch=.08),                # the corridor side of a Hall 1 block
     'gal2':     dict(at=(-356, 403.0), to=(-320, 402.5), pitch=-.04),           # inside its ground floor corridor, stands like photo 09

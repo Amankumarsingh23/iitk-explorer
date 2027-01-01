@@ -4,7 +4,7 @@
 /* ================= EXPLORER · HALL BLOCKS ================= */
 const hallBlocks=(()=>{ const GAL=2.2, FL=3.3, BAY=4.2, TOP=.14, BAND=.9, ROOMS=16, N0=ROOMS+2;      // Aman: 16 rooms on a floor, bathrooms in the middle: 8 rooms, 2 bays of bathrooms, 8 rooms. Every corridor is on the right as you stand at the front gate: south
   const nBay=L=>L>40?N0:Math.max(1,Math.round(L/BAY)), bath=(k,n)=>n===N0&&(k===ROOMS/2||k===ROOMS/2+1);
-  const P=[],N=[],Q=[],K=[], segs=new Map(), gals=[];
+  const P=[],N=[],Q=[],K=[], segs=new Map(), gals=[], wins=[];
   const CREAM=0, BRICK=1, WIN=2, SLIT=3, FLOOR=4, CEIL=5, DOOR=6, TUBE=7, ROOM=8, CONC=9;
   // a frame on a wall: t metres along it, o metres out of it. u and n always have the same handedness, which the shader relies on
   const frame=(p,q,out)=>{ let a=p,b=q, L=Math.hypot(b[0]-a[0],b[1]-a[1]), u=[(b[0]-a[0])/L,(b[1]-a[1])/L], n=[u[1],-u[0]]; if(n[0]*out[0]+n[1]*out[1]<0){ a=q; b=p; u=[-u[0],-u[1]]; n=[-n[0],-n[1]]; } return {a,b,L,u,n,at:(t,o)=>[a[0]+u[0]*t+n[0]*o,a[1]+u[1]*t+n[1]*o]}; };
@@ -18,7 +18,7 @@ const hallBlocks=(()=>{ const GAL=2.2, FL=3.3, BAY=4.2, TOP=.14, BAND=.9, ROOMS=
   const seed=(F,t,f)=>hash2(Math.round(F.at(t,0)[0]*7),Math.round(F.at(t,0)[1]*7)+f*131);
   const roofBand=(F,H)=>{ bar(F,-.24,F.L+.24,0,.24,H-BAND,H,CREAM,'fblr'); hz(F,-.24,F.L+.24,-.12,.24,H,1,CREAM); };
   // the side with the windows
-  function windows(F,fl,H){ const L=F.L, n=nBay(L), b=L/n, IN=-.25, high=k=>bath(k,n); roofBand(F,H);
+  function windows(F,fl,H){ const L=F.L, n=nBay(L), b=L/n, IN=-.25, high=k=>bath(k,n); wins.push({F,fl,H,n,b,high}); roofBand(F,H);
     for(let k=0;k<=n;k++){ const t=Math.min(L-.18,Math.max(.18,k*b)); bar(F,t-.18,t+.18,IN,.26,0,H-BAND,CREAM,'flr'); }
     for(let f=1;f<fl;f++) bar(F,0,L,IN,.09,f*FL-.14,f*FL+.12,CREAM,'ftb'); bar(F,0,L,0,.06,0,.35,CREAM,'ft');
     for(let k=0;k<n;k++){ const c=(k+.5)*b, A=Math.max(.36,k*b+.18), Z=Math.min(L-.36,(k+1)*b-.18);
@@ -50,7 +50,7 @@ const hallBlocks=(()=>{ const GAL=2.2, FL=3.3, BAY=4.2, TOP=.14, BAND=.9, ROOMS=
     const along=E.filter(e=>dot(e.n,gn)>.9), base=along.reduce((a,e)=>e.L>a.L?e:a), off=e=>dot([e.p[0]-base.p[0],e.p[1]-base.p[1]],gn), flat=along.filter(e=>Math.abs(off(e))<1.3), pts=flat.flatMap(e=>[e.p,e.q]).sort((a,c)=>dot(a,base.u)-dot(c,base.u));
     const G=frame(pts[0],pts.at(-1),gn), n=nBay(G.L), bw=G.L/n, tOf=p=>dot([p[0]-G.a[0],p[1]-G.a[1]],G.u); const closed=[];
     for(let k=0;k<n;k++){ let cover=0; for(const e of along) if(!flat.includes(e)){ const t=[tOf(e.p),tOf(e.q)].sort((x,y)=>x-y); cover+=Math.max(0,Math.min(t[1],(k+1)*bw)-Math.max(t[0],k*bw)); } closed[k]=cover>bw*.25; }
-    corridor(G,fl,H,closed); gals.push({b,F:G});
+    corridor(G,fl,H,closed); gals.push({b,F:G,fl,H,n,bw,closed,bath:k=>bath(k,n)});
     for(const e of E){ if(flat.includes(e)||e.L<.3) continue; const F=frame(e.p,e.q,e.n), end=Math.abs(dot(e.n,gn))<.5&&[e.p,e.q].find(p=>Math.hypot(p[0]-G.a[0],p[1]-G.a[1])<.5||Math.hypot(p[0]-G.b[0],p[1]-G.b[1])<.5);
       if(end){ const first=Math.hypot(F.a[0]-end[0],F.a[1]-end[1])<.5, far=first?F.b:F.a, r=[end[0]-gn[0]*GAL,end[1]-gn[1]*GAL]; plain(frame(r,far,e.n),fl,H); roofBand(F,H); S.push([...r,...far]);      // the open end of the corridor: railings on the upper floors
         const R=frame(end,r,e.n); for(let f=1;f<fl;f++){ const B=f*FL; bar(R,.1,R.L,-.24,-.04,B,B+.44,CREAM,'fit',.25); bar(R,.1,R.L,-.33,.03,B+.82,B+.97,CREAM,'fitb',.2); bar(R,0,R.L,-.05,.09,B-.18,B+.03,CREAM,'ftb'); } fr(R,0,R.L,0,TOP,0,CONC); for(let f=0;f<fl;f++) bar(R,0,R.L,-.20,0,f*FL+2.75,(f+1)*FL-.14,CREAM,'fib',.3); }
@@ -94,18 +94,23 @@ const hallBlocks=(()=>{ const GAL=2.2, FL=3.3, BAY=4.2, TOP=.14, BAND=.9, ROOMS=
     float a=texture2D(tEx,vXw.xz/3.7).r, g2=texture2D(tEx,vXw.zx/1.3).g, j=1.-smoothstep(.003,.007+fwidth(u),abs(fract(u/2.1)-.5)*2.1); c=vec3(.125,.115,.102)*(.66+.55*a+.16*g2); c=mix(c,vec3(.20,.185,.155),j*.45*(1.-far)); c=mix(c,vec3(.17,.14,.10),.35*smoothstep(.55,.85,a*.5+g2*.5)); exG=.75+.5*a-.5*g2;
   } else if(vK.x<5.5) c=vec3(.60,.59,.55)*(.86+.16*b);
   else if(vK.x<6.5){                                            // blue-grey door with a slatted vent over it, in a painted frame
-    vec2 m=vQ.xy, hs=vQ.zw; float y=m.y+hs.y, w=fwidth(y)+fwidth(m.x), x=abs(m.x); float dk=fract(vK.y*37.7)*6.; c=(dk<1.?vec3(.125,.170,.215):dk<2.?vec3(.100,.185,.135):dk<3.?vec3(.235,.085,.060):dk<4.?vec3(.300,.285,.240):dk<5.?vec3(.070,.155,.205):vec3(.250,.170,.085))*(.80+.30*b);      // every door has its own colour (Aman)
+    vec2 m=vQ.xy, hs=vQ.zw; float y=m.y+hs.y, w=fwidth(y)+fwidth(m.x), x=abs(m.x); float dk=fract(vK.y*37.7)*6.; c=(dk<1.?vec3(.190,.290,.400):dk<2.?vec3(.125,.290,.190):dk<3.?vec3(.340,.090,.070):dk<4.?vec3(.560,.500,.370):dk<5.?vec3(.160,.245,.345):vec3(.310,.185,.090))*(.74+.28*b+.12*g);      // every door has its own colour (Aman): faded blue-grey as in photo 09, green, maroon, cream, brown
+    c=mix(c,c*.45+vec3(.10,.085,.06),.45*smoothstep(.45,.0,y+.25*b)); vec3 dc=c;
     float vent=step(2.06,y); c=mix(c,c*(.35+.9*fract(y/.055)),vent*step(x,hs.x-.14)*(1.-smoothstep(.02,.05,w)));
-    float ln=max(1.-smoothstep(.008,.012+w,abs(x-hs.x+.11)),1.-smoothstep(.02,.025+w,abs(y-2.03))); c*=1.-.55*ln; c=mix(c,vec3(.30,.29,.27),step(distance(m,vec2(hs.x-.24,1.02-hs.y)),.035));
+    float ln=max(1.-smoothstep(.008,.012+w,abs(x-hs.x+.11)),1.-smoothstep(.02,.025+w,abs(y-2.03))); c*=1.-.55*ln; float fo=1.-smoothstep(.055,.060+w,min(hs.x-x,2.*hs.y-y)); c=mix(c,dc*.72+vec3(.03),fo);      // the frame round it
+    float pn=max(abs(x-.0)-(hs.x-.24),abs(y-.55)-.34), p2=max(x-(hs.x-.24),abs(y-1.45)-.42); c*=1.-.34*(1.-smoothstep(.0,.012+w,abs(min(pn,p2))));      // two sunk panels
+    vec2 bo=vec2(m.x-hs.x+.26,y-1.14); float st_=(1.-smoothstep(.0,w+.002,max(abs(bo.x)-.13,abs(bo.y)-.012))); c=mix(c,vec3(.42,.41,.39),st_);      // sliding bolt, and on the doors of those who are out, a padlock
+    vec2 pk=bo-vec2(-.02,-.065); float lk=step(.45,fract(vK.y*91.3)); c=mix(c,fract(vK.y*13.7)<.5?vec3(.40,.29,.10):vec3(.30,.31,.33),lk*(1.-smoothstep(.0,w+.002,max(abs(pk.x)-.030,abs(pk.y)-.032))));
   } else c=vec3(.85,.87,.84);
   diffuseColor.rgb=c*mix(1.,.62,uDim);`;
   const LIGHT=`
-  if(uEx>.001){ float d=vK.x>1.5&&vK.x<3.5?0.:vQ.w; if(vK.x>5.5&&vK.x<6.5) d=2.2; vec3 ind=reflectedLight.indirectDiffuse, i0=ind; if(d>.1) ind=mix(ind,dot(ind,vec3(.3,.6,.1))*vec3(1.12,1.,.84),.80); outgoingLight+=ind-i0; float day=d>.9&&d<1.1?clamp(1.-.20*max(-vQ.y,0.),.52,1.):mix(1.,.70,clamp(d/2.2,0.,1.)); outgoingLight-=ind*(1.-day); if(d>.1) outgoingLight+=ind*.62*day;      // light thrown back by the pale walls and floor of the corridor
+  if(uEx>.001){ float d=vK.x>1.5&&vK.x<3.5?0.:vQ.w; if(vK.x>5.5&&vK.x<6.5) d=2.2; vec3 ind=reflectedLight.indirectDiffuse, i0=ind; if(vK.x>5.5&&vK.x<6.5){ vec3 al=max(diffuseColor.rgb,vec3(.004)); ind=mix(ind,al*dot(ind/al,vec3(.3,.6,.1))*vec3(1.12,1.,.84),.80); } else if(d>.1) ind=mix(ind,dot(ind,vec3(.3,.6,.1))*vec3(1.12,1.,.84),.80);      // the light loses its green, but a door keeps its own paint
+  outgoingLight+=ind-i0; float day=d>.9&&d<1.1?clamp(1.-.20*max(-vQ.y,0.),.52,1.):mix(1.,.70,clamp(d/2.2,0.,1.)); outgoingLight-=ind*(1.-day); if(d>.1) outgoingLight+=ind*.62*day;      // light thrown back by the pale walls and floor of the corridor
 
     if(vK.x>4.5&&vK.x<5.5) outgoingLight+=ind*1.25*day; if(d>.1) outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.80)*uNK*(d>.5?.34:.11); if(vK.x>6.5&&vK.x<7.5) outgoingLight=vec3(1.,.97,.9)*mix(.5,1.8,uNK); outgoingLight+=exLit*.62;
     if(vK.x>3.5&&vK.x<4.5){ vec3 V=normalize(vXw-cameraPosition); float fz=.05+.60*pow(1.-max(-V.y,0.),4.); vec3 sk=mix(uSkyH,uSkyT,.3)*mix(.18,.75,smoothstep(-2.2,-.2,vQ.y)); outgoingLight=mix(outgoingLight,sk,fz*clamp(exG,0.,1.)*.85); } }`+GLASS_LIGHT;
   exPatch(mat,'hallblock',COL,LIGHT); { const inner=mat.onBeforeCompile; mat.onBeforeCompile=(sh,r)=>{ inner(sh,r); sh.fragmentShader=sh.fragmentShader.replace('float exGlass=0.,','float exG=0.; vec3 exLit=vec3(0.); float exGlass=0.,'); }; }
   const geo=new THREE.BufferGeometry(); for(const [k,a,s] of [['position',P,3],['normal',N,3],['aQ',Q,4],['aK',K,2]]) geo.setAttribute(k,new THREE.Float32BufferAttribute(a,s)); geo.computeBoundingSphere();
   const mesh=new THREE.Mesh(geo,mat); mesh.name='hallblocks'; mesh.castShadow=mesh.receiveShadow=true; mesh.visible=false;      // js/explore/tiles.js cuts it into tiles and shows them while walking
-  return { mesh, gals, inside, segs:b=>segs.get(b), tris:P.length/9, y:(x,z)=>inside(x,z)?TOP:0 };
+  return { mesh, gals, wins, GAL, FL, TOP, inside, segs:b=>segs.get(b), tris:P.length/9, y:(x,z)=>inside(x,z)?TOP:0 };
 })();
