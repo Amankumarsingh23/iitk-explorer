@@ -10,7 +10,6 @@ function showAbout(){ setURL(null);
   <div class="c-sec">What you can do</div>
   <ul class="c-note" style="margin:4px 0 0;padding-left:18px;line-height:1.55">
     <li><b>Search anything</b>: halls and their blocks, departments, lecture halls, canteens, cafés, shops, roads and landmarks, by their real names or the short ones people use (CC, L20, CCD, MT, H12, ESB2…).</li>
-    <li><b>Find a professor's office</b>: type a professor's name to see their department, building and room on the map.</li>
     <li><b>Directions from anywhere to anywhere</b>: pick a From and a To (or use your location) to get the walking route with distance and time.</li>
     <li><b>Walk the route</b>: Start follows you live with GPS, turn by turn; Preview plays the walk so you can see it first.</li>
     <li><b>Useful spots</b>: cycle repair, drinking water, toilets, ATMs and banks, photocopy, laundry, pharmacy, salons, post office, cycle parking, EV charging and lecture halls, each highlighted on the map with a list of the nearest ones.</li>
@@ -21,9 +20,8 @@ function showAbout(){ setURL(null);
     <li><b>Filters and sharing</b>: show only academic, hostels, food, shops, sports, health or worship, and share a link to any place or route.</li>
     <li><b>Works on any phone</b>: a lighter mode switches on by itself on slower phones.</li>
   </ul>
-  <div class="c-sec">Tips</div><p class="c-note">Tap any building or label for details. <b>/</b> or <b>Ctrl K</b> jumps to search, <b>Tab</b> on a result starts directions there, <b>Esc</b> closes panels. Try searching <b>water</b>, <b>atm</b>, <b>photocopy</b> or a professor's name.</p>
+  <div class="c-sec">Tips</div><p class="c-note">Tap any building or label for details. <b>/</b> or <b>Ctrl K</b> jumps to search, <b>Tab</b> on a result starts directions there, <b>Esc</b> closes panels. Try searching <b>water</b>, <b>atm</b> or <b>photocopy</b>.</p>
   <div class="c-sec">Sources</div><p class="c-note">Building outlines, roads and footpaths start from ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')} (ODbL), then corrected and detailed by hand. Directions use the campus road and footpath network.</p>
-  <p class="c-note" style="margin-top:8px">Professors: IIT Kanpur's public ${link('https://www.iitk.ac.in/iitk-faculty','faculty directory')}${pm?` (${pm.items.length} people, as listed on ${esc(pm.fetched)})`:''}. Offices are placed from the room listed there; where none is given, the department's building is used.</p>
   <div class="c-sec">Something off?</div><p class="c-note">Spotted a building in the wrong place, a missing shop or a wrong colour? Let us know and it'll be fixed in the next update.</p>`); }
 const aboutLink=document.getElementById('aboutLink'); aboutLink.onclick=showAbout; aboutLink.onkeydown=e=>{ if(e.key==='Enter') showAbout(); };
 

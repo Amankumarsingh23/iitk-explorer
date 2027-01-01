@@ -1,8 +1,18 @@
-# IIT Kanpur in 3D
+# IITK Explorer
+
+Walk around the IIT Kanpur campus in first person, in your browser. Leafy trees, brick walls, winter fog, sunsets, birds and footsteps.
+
+Press **Walk** to start outside Hall 1. W A S D to move, mouse to look, Shift to run, M for sound, Esc twice to leave.
+
+This is built on [IIT Kanpur in 3D](https://github.com/nisarg3176/iitk-3d-map) by **Nisarg Parashar** and **Parul**, who made the campus model, the map and everything described below. The explorer code is in `js/explore/`.
+
+---
+
+# The map: IIT Kanpur in 3D
 
 A hand-built 3D model of the IIT Kanpur campus that you can explore, search and find your way around, right in the browser.
 
-**Live:** https://nisarg3176.github.io/iitk-3d-map/
+**Original map, live:** https://nisarg3176.github.io/iitk-3d-map/
 
 ![IIT Kanpur in 3D](preview.jpg)
 
@@ -11,7 +21,6 @@ Halls, lecture halls, the OAT, the main gate, cafés, shops and other landmarks 
 ## Features
 
 - **Search anything**: halls and their blocks, departments, lecture halls, canteens, cafés, shops, roads and landmarks, by their real names or the short ones people use (CC, L20, CCD, MT, H12, ESB2…).
-- **Find a professor's office**: type a professor's name to see their department, building and room on the map.
 - **Directions from anywhere to anywhere**: pick a From and a To (or use your location) to get the walking route with distance and time.
 - **Walk the route**: *Start* follows you live with GPS, turn by turn; *Preview* plays the walk so you can see it first.
 - **Useful spots**: cycle repair, drinking water, toilets, ATMs and banks, photocopy, laundry, pharmacy, salons, post office, cycle parking, EV charging and lecture halls, each highlighted on the map with a list of the nearest ones.
@@ -26,7 +35,7 @@ Halls, lecture halls, the OAT, the main gate, cafés, shops and other landmarks 
 
 - Tap any building or label for details.
 - `/` or `Ctrl K` jumps to search, `Tab` on a result starts directions there, `Esc` closes panels.
-- Try searching **water**, **atm**, **photocopy**, **cycle repair** or a professor's name.
+- Try searching **water**, **atm**, **photocopy** or **cycle repair**.
 
 ## Run it locally
 
@@ -51,7 +60,6 @@ used from any other file.
 | `js/main.js` | Start-up: loads three.js, the data and the code files |
 | `data/styles.json` | Building colours and which building gets which look (edit this to recolour a building) |
 | `campus.json` | Campus map data: buildings, roads, paths, places and details |
-| `people.json` | Professors and their offices |
 | `preview.jpg` | Preview image for link sharing |
 
 ### Code files, in the order they run
@@ -97,7 +105,7 @@ used from any other file.
 | `js/ui/route-walk.js` | Walking a route: live GPS and preview. |
 | `js/ui/cards.js` | Place cards, opening hours, tapping and double-tapping on the map (dropped pins). |
 | `js/ui/spots.js` | Useful spots layers (toilets, water, ATMs…) and "nearest X" searches. |
-| `js/ui/people.js` | Professors directory (people.json). |
+| `js/ui/people.js` | Professors directory, left out of this version. |
 | `js/ui/my-location.js` | My location (GPS). |
 | `js/ui/links.js` | Shareable links (place, directions, pins). |
 | `js/ui/about-keyboard.js` | Keyboard shortcuts and the About panel. |
@@ -132,7 +140,6 @@ Starting point, walking speed and field of view are at the top of `js/ui/walk.js
 
 - Made by **Nisarg Parashar** and **Parul**, students at IITK.
 - Building outlines, roads and footpaths start from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License (ODbL), then corrected and detailed by hand.
-- Professors' offices come from IIT Kanpur's public [faculty directory](https://www.iitk.ac.in/iitk-faculty).
 - 3D rendering with [three.js](https://threejs.org).
 
 This is a student project and isn't an official IIT Kanpur map.
