@@ -9,6 +9,9 @@
   python tools/views.py --out x --quick              pictures only, about 20 s; fps is not reliable here
   python tools/views.py --out x --uncapped           no 60 fps limit: shows the real cost of a change (no pictures, sharpness held at 1)
   python tools/views.py --out x --root ../old-copy   test another copy of the game
+  python tools/views.py --out x --views people       students close up, staged and held still: the same people in the same step every time
+  python tools/views.py --out x --browser /path/to/chrome --three ../three-0.160.0/package --frames 12
+                                                     without Google Chrome, a graphics chip or the three.js download (a cloud machine): no fps there
 
 Needs: pip install playwright pillow, and Google Chrome. Pictures go to tools/shots/<out>/ (kept out of git).
 bright: average brightness 0 to 1. white: part of the picture that is pure white. dark: part darker than 0.2. p5/p95: darkest and brightest 5 %.
@@ -93,6 +96,15 @@ WALLS = {                                                          # walls and w
     'gal2':     dict(at=(-356, 403.0), to=(-320, 402.5), pitch=-.04),           # inside its ground floor corridor, stands like photo 09
     'gal3':     dict(at=(-377, 403.0), to=(-340, 402.6), pitch=-.02),           # the path that leads into it
 }
+# cast: who stands where. [walker w or cyclist y, which one, metres ahead, metres to the right, heading ahead, heading right, point in the step]
+PEOPLE = {                                                         # students close up: --views people
+    'group2m':   dict(at=(-191.5, 387.5), to=(-188, 381), pitch=-.05, group=True, first=True, look=2.6),
+    'walkfront': dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, first=True, cast=[['w', 0, 3.2, -.4, -1, 0, .9], ['w', 1, 4.6, .9, -1, 0, 2.6], ['w', 2, 7.5, -.2, -1, 0, 4.1]]),
+    'walkback':  dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, first=True, cast=[['w', 0, 3.2, -.4, 1, 0, .9], ['w', 1, 4.6, .9, 1, 0, 2.6], ['w', 2, 7.5, -.2, 1, 0, 4.1]]),
+    'cycleside': dict(at=(-192.5, 545), to=(-199, 545), pitch=-.10, first=True, cast=[['y', 0, 5.5, -1.4, 0, 1, .6], ['y', 1, 6.5, 1.5, 0, 1, 2.2], ['y', 2, 7.5, -3.6, 0, -1, 3.9], ['w', 3, 5, 3.4, 0, 1, 1.5]]),
+    'classtime': dict(at=(-199.4, 560), to=(-196.5, 530), pitch=-.06, hour=8.8, cast=[['w', i, 5 + i * 2.7, (i % 3 - 1) * 1.1, i % 2 * 2 - 1, 0, i * 1.7] for i in range(12)] + [['y', i, 7 + i * 4.3, (i % 2 - .5) * 2.4, 1 - i % 2 * 2, 0, i * 1.3] for i in range(8)]),
+    'lampnight': dict(at=(-387.2, 462), to=(-385.2, 440), pitch=-.04, hour=20.5, cast=[['w', 0, 5, -.5, -1, 0, .9], ['w', 1, 9, .8, 1, 0, 2.6], ['w', 2, 13, 0, -1, 0, 4.1], ['y', 0, 16, 1.5, -1, 0, .6]]),
+}
 MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
 MOOD_VIEWS = ['hall1', 'cycling', 'cars', 'corridor']
 
@@ -101,7 +113,13 @@ CLOCK = '''(()=>{ const t0=Date.UTC(2027,0,1,3,30), n=()=>t0+performance.now(), 
 GO = '''v=>{ const A=__api, w=A.wk, y=A.you; document.body.classList.toggle('shots',true);
   if(y.ride!==!!v.ride){ if(v.ride){ w.x=y.bike.x; w.z=y.bike.z; } y.sp=0; A.useBike(); }
   w.x=v.at[0]; w.z=v.at[1]; w.yaw=Math.atan2(-(v.to[0]-w.x),-(v.to[1]-w.z)); w.pitch=v.pitch; y.h=w.yaw+Math.PI; w.vx=w.vz=0; w.keys={};
-  if(v.group) A.crowd.G.slice(0,3).forEach((g,i)=>{ g.pi=995; g.s=[6,2,10][i]; g.dir=1; g.n=[4,2,3][i]; g.kx=null; }); }'''
+  if(v.group) A.crowd.G.slice(0,3).forEach((g,i)=>{ g.pi=995; g.s=[6,2,10][i]; g.dir=1; g.n=[4,2,3][i]; g.kx=null; });
+  y.third=!v.first; if(v.hour) A.setTime(v.hour); const c=A.crowd, f=[-Math.sin(w.yaw),-Math.cos(w.yaw)], r=[-f[1],f[0]], set=[];      // the rest: people placed by hand and then held still
+  if(!c._s){ c._s=c.step; c.step=(dt,u)=>{ if(c._hold>0) c._hold--; else { dt=0; if(c._after){ c._after(); c._after=null; } } return c._s(dt,u); }; } c._hold=v.cast||v.look?6:1e9; c._after=null;
+  const near=(net,x,z)=>{ let b=null; net.polys.forEach((p,pi)=>{ for(let i=0;i<p.pts.length-1;i++){ const a=p.pts[i], q=p.pts[i+1], L=p.cum[i+1]-p.cum[i]||1, t=Math.max(0,Math.min(1,((x-a[0])*(q[0]-a[0])+(z-a[1])*(q[1]-a[1]))/L/L)), d=Math.hypot(a[0]+(q[0]-a[0])*t-x,a[1]+(q[1]-a[1])*t-z); if(!b||d<b.d) b={d,pi,s:p.cum[i]+L*t,ux:(q[0]-a[0])/L,uz:(q[1]-a[1])/L}; } }); return b; };
+  for(const [k,i,ah,lat,hf,hr,ph] of v.cast||[]){ const a=(k==='w'?c.W.filter(q=>!q.pal):c.Y)[i], b=near(a.net,w.x+f[0]*ah+r[0]*lat,w.z+f[1]*ah+r[1]*lat); a.pi=b.pi; a.s=b.s; a.seg=0; a.dir=b.ux*(f[0]*hf+r[0]*hr)+b.uz*(f[1]*hf+r[1]*hr)>=0?1:-1; a.x=1e6; a.h=null; a.v=a.v0; set.push([a,ph]); }
+  c._after=()=>{ for(const [a,ph] of set) a.ph=ph; if(v.look){ const g=c.G[0], d=Math.hypot(g.x-w.x,g.z-w.z); w.x=g.x+(w.x-g.x)/d*v.look; w.z=g.z+(w.z-g.z)/d*v.look; } }; }'''
+SOFT = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']      # draw without a graphics chip
 FPS = '''ms=>new Promise(r=>{ let n=0,t0=0,l=0,bad=0; const f=t=>{ if(!t0) t0=t; else { n++; if(t-l>34) bad++; } l=t; if(t-t0<ms) requestAnimationFrame(f); else r([n*1000/(t-t0),bad]); }; requestAnimationFrame(f); })'''
 
 # thousands of triangles and the number of draw calls in one frame: with the shadows redrawn, and without
@@ -120,8 +138,8 @@ def numbers(path):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='now'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--only', choices=['day', 'mood'])
-    ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); ap.add_argument('--season', default=''); a = ap.parse_args()
-    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else VIEWS if v == 'main' else [v])] or list(VIEWS)
+    ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); ap.add_argument('--season', default=''); ap.add_argument('--browser', default=''); ap.add_argument('--three', default=''); ap.add_argument('--frames', type=int, default=0); a = ap.parse_args()
+    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else PEOPLE if v == 'people' else VIEWS if v == 'main' else [v])] or list(VIEWS)
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
         def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
@@ -129,16 +147,18 @@ def main():
     flags = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--window-position=0,0'] + (['--disable-frame-rate-limit', '--disable-gpu-vsync'] if a.uncapped else [])
     rows = []; errors = []; T = time.time()
     with sync_playwright() as p:
-        b = p.chromium.launch(channel='chrome', headless=False, args=flags); pg = b.new_page(viewport=dict(width=1366, height=768)); pg.add_init_script(CLOCK)
+        b = p.chromium.launch(executable_path=a.browser, args=flags + SOFT) if a.browser else p.chromium.launch(channel='chrome', headless=False, args=flags); pg = b.new_page(viewport=dict(width=1366, height=768)); pg.add_init_script(CLOCK)
+        if a.three: pg.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**', lambda r: r.fulfill(path=str(pathlib.Path(a.three) / r.request.url.split('three@0.160.0/')[1]), content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}))
         pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'favicon' not in (m.location or {}).get('url', '') else None); pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(f'http://127.0.0.1:{srv.server_port}/?lite=0'); pg.wait_for_function("window.__ready || /went wrong/.test(document.getElementById('lmsg')?.textContent)", timeout=60000)
         if not pg.evaluate('!!window.__ready'): b.close(); raise SystemExit('the game did not start: ' + ' | '.join(errors))
         print(f'loaded in {time.time()-T:.0f} s')
         pg.add_style_tag(content='body.shots>*:not(#c):not(#vig){visibility:hidden!important}')
-        if a.uncapped: pg.evaluate("Object.defineProperty(__api.sharp,'t',{get:()=>0,set(){}})")      # hold the sharpness at 1, so that two runs draw the same number of pixels
+        if a.browser: pg.evaluate("__api.sharp.k=1; __api.renderer.setPixelRatio(devicePixelRatio)")
+        if a.uncapped or a.browser: pg.evaluate("Object.defineProperty(__api.sharp,'t',{get:()=>0,set(){}})")      # hold the sharpness at 1, so that two runs draw the same number of pixels
         def shot(name, settle=1500, secs=a.secs):
             if a.quick: settle, secs = 450, .2
-            pg.wait_for_timeout(settle); fps, bad = pg.evaluate(FPS, secs * 1000); k = pg.evaluate('__api.sharp.k'); r = dict(view=name, fps=round(fps, 1), slow=bad, k=k, lite=pg.evaluate('__api.lite()')); t = pg.evaluate(TRIS); r.update(tris=t[2], calls=t[3], tris_sh=t[0], calls_sh=t[1])
+            pg.wait_for_timeout(settle); a.frames and pg.evaluate('n=>new Promise(r=>{ const f=()=>n-->0?requestAnimationFrame(f):r(); f(); })', a.frames); fps, bad = pg.evaluate(FPS, secs * 1000); k = pg.evaluate('__api.sharp.k'); r = dict(view=name, fps=round(fps, 1), slow=bad, k=k, lite=pg.evaluate('__api.lite()')); t = pg.evaluate(TRIS); r.update(tris=t[2], calls=t[3], tris_sh=t[0], calls_sh=t[1])
             if not a.uncapped: f = out / f'{name}.png'; pg.screenshot(path=str(f)); r.update({q: round(v, 3) for q, v in numbers(f).items()})
             rows.append(r); print('  '.join(f'{q} {v}' for q, v in r.items()), flush=True)
         if a.season: pg.evaluate('s=>__api.setSeason(s)', a.season)
@@ -148,7 +168,7 @@ def main():
         pg.evaluate("document.getElementById('goPlay').click()"); pg.wait_for_timeout(300)
         if a.only != 'mood':
             for v in pick:
-                if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
+                if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or PEOPLE.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v); q.get('hour') and pg.evaluate('__api.setTime(9)')
         if a.only != 'day' and not a.uncapped:
             for m, (h, w) in MOODS.items():
                 pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w])
