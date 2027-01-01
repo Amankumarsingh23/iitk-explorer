@@ -39,17 +39,18 @@ const bodyGeo=bodyOf(), cycleGeo=cycleOf(), LITE_D=26;      // metres from the c
 const peopleLod={k:1};      // 0: everyone in full detail (the line-up, js/explore/lineup.js)
 const POSE=`attribute float aP,aM; attribute vec4 aA; varying vec3 vKol;
   void rx(inout vec3 p,inout vec3 n,vec3 o,float a){ float c=cos(a),s=sin(a); vec3 q=p-o; p=o+vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); }\n`;
-function poseMat(decl,body){ const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide}); m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uSky=skyU.hor;
+function poseMat(decl,body){ const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide}); m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uSky=skyU.hor; sh.uniforms.uWho={value:wardrobe.tex};
     sh.vertexShader=POSE+decl+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(normal); vec3 pP=position; pose(pP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pP;');
     sh.fragmentShader='varying vec3 vKol; uniform vec3 uSky;\n'+sh.fragmentShader.replace('#include <color_fragment>',(body==='body'?'if(vFogDepth<1.7&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(vFogDepth-.7)) discard;\n':'')+'diffuseColor.rgb=vKol;').replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*uSky*.16;\n#include <opaque_fragment>'); }; m.customProgramCacheKey=()=>'ex-pose-'+body; m.userData.decl=decl; return m; }
 // their real shadow: the same moving model pressed flat on the ground, away from the sun. Only where the sun reaches, and never twice on one spot (stencil)
 function flatShade(from,key){ const m=new THREE.ShadowMaterial({color:0x04050a,depthWrite:false,side:THREE.DoubleSide,stencilWrite:true,stencilFunc:THREE.EqualStencilFunc,stencilRef:0,stencilFuncMask:127,stencilWriteMask:127,stencilZPass:THREE.IncrementStencilOp});
-  m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uL={value:LIGHT_DIR}; sh.vertexShader=POSE+'uniform vec3 uL;\n'+from.userData.decl+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(normal); vec3 pP=position; pose(pP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pP;')
+  m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uWho={value:wardrobe.tex}; sh.uniforms.uL={value:LIGHT_DIR}; sh.vertexShader=POSE+'uniform vec3 uL;\n'+from.userData.decl+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(normal); vec3 pP=position; pose(pP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pP;')
       .replace('#include <project_vertex>','vec4 wp=instanceMatrix*vec4(transformed,1.); float y0=instanceMatrix[3].y+.025; wp.xz-=uL.xz/uL.y*max(wp.y-y0,0.); wp.y=y0; vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>','vec4 worldPosition=wp;');
     sh.fragmentShader=sh.fragmentShader.replace('( 1.0 - getShadowMask() )','getShadowMask()'); }; m.customProgramCacheKey=()=>'ex-flat-'+key; return m; }
-// aA: phase, mode (0 on foot, 1 cycling), how big the steps are, talking with the hands
-const bodyMat=poseMat(`attribute vec3 aC1,aC2,aC3; attribute vec2 aF; uniform float uTime;
-  void pose(inout vec3 p,inout vec3 n){ float id=floor(aP+.5), ride=aA.y, amp=aA.z; vec3 skin=aC3;
+// aA: phase, mode (0 on foot, 1 cycling), how big the steps are, talking with the hands · aB.x: who this is, a row in wardrobe.tex
+const bodyMat=poseMat(`attribute vec4 aB; uniform float uTime; uniform sampler2D uWho;
+  vec4 who(float k){ return texture2D(uWho,vec2((k+.5)/${wardrobe.COLS}.,(aB.x+.5)/${wardrobe.ROWS}.)); }
+  void pose(inout vec3 p,inout vec3 n){ float id=floor(aP+.5), ride=aA.y, amp=aA.z; vec3 skin=who(0.).rgb, aC1=who(1.).rgb, aC2=who(2.).rgb; vec2 aF=vec2(who(5.).a,who(3.).a);
     vKol=aM<.5?skin:aM<1.5?aC1:aM<2.5?aC2:aM<3.5?vec3(.018,.014,.012):aM<4.5?mix(vec3(.045,.045,.05),vec3(.62,.61,.58),step(.55,fract(aC1.x*7.+aC2.y*13.))):aC2.zxy*.5+aC1*.25;
     if(id==10.&&aF.x<.5||id==11.&&aF.y<.5){ p=vec3(0.,1.25,0.); return; }
     bool L=(id==1.||id==3.||id==5.||id==7.); float sx=L?1.:-1., ph=aA.x+(L?0.:3.14159); vec3 hip=vec3(sx*.085,.90,0.), knee=vec3(sx*.085,.47,0.), sh=vec3(sx*.192,1.39,0.), el=vec3(sx*.192,1.12,0.);
@@ -72,9 +73,9 @@ class Troop{ // many copies of one model, each with its own pose and colours
     // m holds everyone and is never drawn; the two in d are drawn and hold only those in view: near ones in full, the others lite
     this.d=[geo,lite].map(q=>{ const c=q.clone(), da=Object.entries(this.at).map(([k,a])=>{ const b=new THREE.InstancedBufferAttribute(new Float32Array(n*a.itemSize),a.itemSize); b.setUsage(THREE.DynamicDrawUsage); c.setAttribute(k,b); return [a,b,a.itemSize]; }); const d=new THREE.InstancedMesh(c,mat,n); d.userData.da=da; d.instanceMatrix.setUsage(THREE.DynamicDrawUsage); d.frustumCulled=false; d.count=0; d.visible=false; d.receiveShadow=true; scene.add(d); return d; });
     // shadows only for those within 45 m: further away nobody can see them, and they cost as much as the people themselves
-    const fg=lite.clone(), fa=this.fa=(cols.some(c=>c[0]==='aF')?['aA','aF']:['aA']).map(k=>{ const s=this.at[k].itemSize, a=new THREE.InstancedBufferAttribute(new Float32Array(FLAT_N*s),s); a.setUsage(THREE.DynamicDrawUsage); fg.setAttribute(k,a); return [this.at[k],a,s]; }); this.fn=0;
+    const fg=lite.clone(), fa=this.fa=(cols.some(c=>c[0]==='aB')?['aA','aB']:['aA']).map(k=>{ const s=this.at[k].itemSize, a=new THREE.InstancedBufferAttribute(new Float32Array(FLAT_N*s),s); a.setUsage(THREE.DynamicDrawUsage); fg.setAttribute(k,a); return [this.at[k],a,s]; }); this.fn=0;
     const f=this.f=new THREE.InstancedMesh(fg,flat,FLAT_N); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.count=0; f.frustumCulled=false; f.receiveShadow=true; f.visible=false; f.renderOrder=12.9; scene.add(f); }
-  put(i,x,y,z,h,a,roll=0,s=1){ _E.set(0,h,roll,'YXZ'); _Q.setFromEuler(_E); _P.set(x,y,z); _S.setScalar(s); _M.compose(_P,_Q,_S); this.m.setMatrixAt(i,_M); this.at.aA.setXYZW(i,...a);
+  put(i,x,y,z,h,a,roll=0,s=1,who=0){ _E.set(0,h,roll,'YXZ'); _Q.setFromEuler(_E); _P.set(x,y,z); _S.setScalar(s); _M.compose(_P,_Q,_S); this.m.setMatrixAt(i,_M); this.at.aA.setXYZW(i,...a); if(this.at.aB) this.at.aB.setX(i,who);
     if(this.fn<FLAT_N&&(x-wk.x)**2+(z-wk.z)**2<2025&&y>-9){ const j=this.fn++; this.f.setMatrixAt(j,_M); for(const [from,to,s] of this.fa) for(let q=0;q<s;q++) to.array[j*s+q]=from.array[i*s+q]; } }
   show(n){ this.m.count=n; this.cull(); const f=this.f, c=n?this.fn:0; this.fn=0; f.count=c; f.visible=c>0; if(c){ f.instanceMatrix.needsUpdate=true; for(const q of this.fa) q[1].needsUpdate=true; } }
   cull(){ const M=this.m.instanceMatrix.array, c=camera.position; for(const d of this.d) d.count=0; for(let i=0;i<this.m.count;i++){ const o=i*16; _ps.center.set(M[o+12],M[o+13]+.9,M[o+14]); if(M[o+13]<-9||!_fr.intersectsSphere(_ps)) continue;
@@ -84,14 +85,18 @@ const _ps=new THREE.Sphere(new THREE.Vector3(),1.5);
 const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z)||hallBlocks&&hallBlocks.y(x,z); if(f) return f; if(street){ const y=street.y(x,z); return y||(surfAt(x,z)&4?.1:0); } const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
 
 const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.length)|0], NW=isCoarse?30:76, NC=isCoarse?10:28, NG=isCoarse?4:10, MAXP=NW+NC+NG*4+1, LAST=MAXP-1, R=150;
-  const SH=['#c8403c','#2f5fb8','#e9e9e4','#22252c','#d99a2b','#1f7a6a','#7d4aa8','#e07b52','#4b94cf','#8f9a86','#f0e3c8','#a83a63','#3f4f3a','#6b7f99'].map(C), PT=['#232a38','#31425e','#4c3f33','#17191d','#565b64','#8c8068'].map(C), SK=['#8d5a3b','#a86f4a','#75472d','#b98158','#96633f'].map(C), BK=['#1b1d22','#8c1f24','#1e3f7a','#20553a','#6d6f74','#b8641d'].map(C);
+  const BK=['#1b1d22','#8c1f24','#1e3f7a','#20553a','#6d6f74','#b8641d'].map(C);
   const flatB=flatShade(bodyMat,'body'), flatC=flatShade(cycleMat,'cycle');
-  const body=new Troop(bodyGeo,bodyMat,MAXP,[['aC1',3],['aC2',3],['aC3',3],['aF',2]],flatB,bodyOf(1)), cyc=new Troop(cycleGeo,cycleMat,NC+1,[['aC1',3]],flatC,cycleOf(1)), park=new Troop(cycleGeo,cycleMat,420,[['aC1',3]],flatC,cycleOf(1));
-  const dress=(i,bag=.55)=>{ const c=pick(SH),p=pick(PT),s=pick(SK); body.at.aC1.setXYZ(i,c.r,c.g,c.b); body.at.aC2.setXYZ(i,p.r,p.g,p.b); body.at.aC3.setXYZ(i,s.r,s.g,s.b); body.at.aF.setXY(i,r()<bag?1:0,r()<.3?1:0); };
-  for(let i=0;i<MAXP;i++) dress(i); for(let i=0;i<=NC;i++){ const c=pick(BK); cyc.at.aC1.setXYZ(i,c.r,c.g,c.b); }
-  { const c=C('#7a1420'), p=C('#26324a'), s=SK[0], b=C('#b3161f'); body.at.aC1.setXYZ(LAST,c.r,c.g,c.b); body.at.aC2.setXYZ(LAST,p.r,p.g,p.b); body.at.aC3.setXYZ(LAST,s.r,s.g,s.b); body.at.aF.setXY(LAST,1,0); cyc.at.aC1.setXYZ(NC,b.r,b.g,b.b); }   // you
-  const mkA=(net,v)=>({...spawn(net),v,v0:v,x:1e6,z:1e6,sc:f(.94,1.05),side:f(-1,1),dodge:0,ph:f(0,6)}), W=[],Y=[],G=[];
-  for(let i=0;i<NW;i++) W.push(mkA(footNet,f(1.15,1.65))); for(let i=0;i<NC;i++) Y.push(mkA(bikeNet,f(3.2,5.2))); for(let i=0;i<NG;i++) G.push({...mkA(footNet,0),n:2+(r()*3|0),ok:false});
+  const body=new Troop(bodyGeo,bodyMat,MAXP,[['aB',4]],flatB,bodyOf(1)), cyc=new Troop(cycleGeo,cycleMat,NC+1,[['aC1',3]],flatC,cycleOf(1)), park=new Troop(cycleGeo,cycleMat,420,[['aC1',3]],flatC,cycleOf(1));
+  // Who is who. Every walker, cyclist and group member owns one row of wardrobe.tex for as long as they are around: W[i] has row i, Y[i] row NW+i,
+  // member j of G[i] row NW+NC+4*i+j, you the last crowd row, and the line-up the 16 rows after that. A copy that draws somebody only points to the row,
+  // so it no longer matters which copy that is. A new person moves into a row only when its owner is sent to another place, out of sight.
+  const born=(a,row=a.row)=>{ a.row=row; a.gen=(a.gen||0)+1; const p=wardrobe.person(row*7919+a.gen*104729); a.sig=wardrobe.write(row,p); a.sc=p.sc; return a; };
+  for(let i=0;i<=NC;i++){ const c=pick(BK); cyc.at.aC1.setXYZ(i,c.r,c.g,c.b); }
+  wardrobe.write(LAST,wardrobe.you()); cyc.at.aC1.setXYZ(NC,...C('#b3161f').toArray());   // you
+  for(let i=0;i<16;i++) wardrobe.write(MAXP+i,wardrobe.person(9001+i*31));      // the line-up
+  const mkA=(net,v)=>({...spawn(net),v,v0:v,x:1e6,z:1e6,sc:1,side:f(-1,1),dodge:0,ph:f(0,6)}), W=[],Y=[],G=[];
+  for(let i=0;i<NW;i++) W.push(born(mkA(footNet,f(1.15,1.65)),i)); for(let i=0;i<NC;i++) Y.push(born(mkA(bikeNet,f(3.2,5.2)),NW+i)); for(let i=0;i<NG;i++){ const g={...mkA(footNet,0),n:2+(r()*3|0),ok:false,who:[]}; for(let j=0;j<4;j++) g.who.push(born({},NW+NC+i*4+j)); G.push(g); }
   // friends walking side by side
   for(let i=1;i<NW;i+=2) if(r()<.5) W[i].pal=W[i-1];
   const lead=W.filter(a=>!a.pal);
@@ -115,24 +120,26 @@ const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.len
     swap(b,old){ lot.splice(lot.indexOf(b),1); solid.drop(b.id); if(old) lot.unshift({x:old.x,z:old.z,h:old.h,roll:old.roll,c:old.c,ph:old.ph||0,own:old.own,id:solid.add(old.x,old.z,.28)}); parked(wk.x,wk.z,true); },      // take b out of the parked ones and leave old there
     bell(x,z,h){ for(const a of [...W,...G]){ const dx=a.x-x,dz=a.z-z,d=Math.hypot(dx,dz); if(d<14&&(dx*Math.sin(h)+dz*Math.cos(h))>-1) a.dodge=3; } },
     // the line-up: person i of the first sixteen, drawn in copy k
-    cast(k,i,x,y,z,h,a,wheel){ if(!this.keep) this.keep=['aC1','aC2','aC3','aF'].map(q=>[body.at[q],body.at[q].array.slice()]); for(const [at,v] of this.keep){ const s=at.itemSize; for(let q=0;q<s;q++) at.array[k*s+q]=v[i*s+q]; } body.put(k,x,y,z,h,a,0,1); if(wheel!=null) cyc.put(k,x,y,z,h,[a[0],wheel,0,0],0); },
+    cast(k,i,x,y,z,h,a,wheel){ body.put(k,x,y,z,h,a,0,1,MAXP+i); if(wheel!=null) cyc.put(k,x,y,z,h,[a[0],wheel,0,0],0); },
     castEnd(n,c){ body.show(n); cyc.show(c); park.show(0); sh.visible=false; },
+    // for tools/people.py: everybody drawn in the last frame, with the look their copy points to (drawn) and the look they were born with (own)
+    who(){ const o={}, B=body.at.aB.array; for(const [k,a] of this.seen||[]) o[a.row+'.'+a.gen]={drawn:wardrobe.sig(B[k*4]),own:a.sig}; return o; },
     step(dt,you){ if(lineUp.on&&wk.on) return lineUp.step(dt); if(!wk.on||!LIFE.on){ for(const t of [body,cyc,park]) t.show(0); sh.visible=false; return; } parked(you.x,you.z); sn=0; camera.updateMatrixWorld();
       _pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); if(first){ first=false; _fr.planes.forEach(p=>p.setComponents(0,1,0,-1e9)); for(let i=0;i<60;i++){ recycle(lead,footNet,R,40); recycle(Y,bikeNet,R+40,20); recycle(G,footNet,R,10); } }
       recycle(lead,footNet,R,2); recycle(Y,bikeNet,R+40,2); recycle(G,footNet,R,1);
-      const k=busy(), nw=Math.round(NW*k), nc=Math.round(NC*k), ng=Math.round(NG*k); let n=0;
-      const glide=(a,tx,tz,h,turn)=>{ const far=Math.hypot(tx-a.x,tz-a.z)>9; if(far){ a.x=tx; a.z=tz; a.h=h; } else { const q=Math.min(1,dt*3.2); a.x+=(tx-a.x)*q; a.z+=(tz-a.z)*q; } a.h=a.h==null?h:a.h+angDiff(a.h,h)*Math.min(1,dt*turn); return far; };
+      const k=busy(), nw=Math.round(NW*k), nc=Math.round(NC*k), ng=Math.round(NG*k), seen=this.seen=[]; let n=0;
+      const glide=(a,tx,tz,h,turn)=>{ const far=Math.hypot(tx-a.x,tz-a.z)>9; if(far){ a.x=tx; a.z=tz; a.h=h; if(a.same) a.same=0; else born(a); } else { const q=Math.min(1,dt*3.2); a.x+=(tx-a.x)*q; a.z+=(tz-a.z)*q; } a.h=a.h==null?h:a.h+angDiff(a.h,h)*Math.min(1,dt*turn); return far; };
       const shy=(a,rad)=>{ const dx=a.x-you.x,dz=a.z-you.z,d=Math.hypot(dx,dz); if(d<rad&&d>.01){ a.x+=dx/d*(rad-d); a.z+=dz/d*(rad-d); } return (you.x-a.x)*Math.sin(a.h||0)+(you.z-a.z)*Math.cos(a.h||0)>0?d:99; };
       for(let i=0;i<nw;i++){ const a=W[i], p=a.pal; a.dodge=Math.max(0,a.dodge-dt); let s;
         if(!p){ const ahead=shy(a,.75), go=a.v0*(ahead<1.5?.25:1); a.v+=(go-a.v)*Math.min(1,dt*4); advance(a,a.v*dt); s=sample(a); a.off=s.foot?a.side*s.w*.3:(s.w/2+.42)*(a.side<0?-1:1); a.off+=a.dodge>0?(a.off<0?-.8:.8):0; }
         else { s=sample(p); a.v=p.v; a.dodge=p.dodge; a.off=p.off+(p.off>0?.72:-.72)*(s.foot&&Math.abs(p.off)>.3?-1:1); }
-        const h=Math.atan2(s.dx,s.dz); glide(a,s.x+s.dz*a.off,s.z-s.dx*a.off,h,5); if(p) shy(a,.75); solid.skirt(a,.3); a.ph+=a.v*dt*3.9/a.sc; const y=gndY(a.x,a.z); body.put(n,a.x,y,a.z,a.h,[a.ph,0,Math.min(1,a.v/1.2),p?.25:0],0,a.sc); shade(a.x,y,a.z); n++; }
+        const h=Math.atan2(s.dx,s.dz); glide(a,s.x+s.dz*a.off,s.z-s.dx*a.off,h,5); if(p) shy(a,.75); solid.skirt(a,.3); a.ph+=a.v*dt*3.9/a.sc; const y=gndY(a.x,a.z); seen.push([n,a]); body.put(n,a.x,y,a.z,a.h,[a.ph,0,Math.min(1,a.v/1.2),p?.25:0],0,a.sc,a.row); shade(a.x,y,a.z); n++; }
       const slot0=n; let c=0; for(let i=0;i<nc;i++){ const a=Y[i], ahead=shy(a,.9), go=a.v0*(ahead<7?Math.max(0,(ahead-2)/5):1); a.v+=(go-a.v)*Math.min(1,dt*2); advance(a,a.v*dt); const s=sample(a), off=s.foot?-.3:s.w/2-.85, h=Math.atan2(s.dx,s.dz), h0=a.h; glide(a,s.x-s.dz*off,s.z+s.dx*off,h,4);
-        a.roll=(a.roll||0)+(THREE.MathUtils.clamp(-angDiff(h0??a.h,a.h)/Math.max(dt,.004)*a.v*.06,-.3,.3)-(a.roll||0))*Math.min(1,dt*5); a.wh=(a.wh||0)+a.v*dt/.335; a.ph+=a.v*dt*1.15; const y=gndY(a.x,a.z); body.put(n,a.x,y,a.z,a.h,[a.ph,1,0,0],a.roll,1); cyc.put(c++,a.x,y,a.z,a.h,[a.ph,a.wh,0,0],a.roll); shade(a.x,y,a.z,1,a.h); n++; }
-      for(let i=0;i<ng;i++){ const a=G[i], s=sample(a); if(a.kx!==a.pi+a.s){ a.kx=a.pi+a.s; a.ok=false; for(const sd of [1,-1]){ const o=(s.w/2+(s.foot?1.5:2.9))*sd, x=s.x+s.dz*o, z=s.z-s.dx*o; if(solid.clear(x,z,1.2)&&!(surfAt(x,z)&8)){ a.x=x; a.z=z; a.ok=true; break; } } } if(!a.ok||Math.hypot(a.x-you.x,a.z-you.z)<1.3) continue;
-        for(let j=0;j<a.n;j++){ const q=a.ph+j/a.n*6.2832+Math.sin(j*9+a.ph)*.25, rr=a.n>2?.72:.5, x=a.x+Math.sin(q)*rr, z=a.z+Math.cos(q)*rr, y=gndY(x,z); body.put(n,x,y,z,q+Math.PI,[a.ph+j*2.1,0,0,.55+.45*Math.sin(j*5+a.ph)],0,.95+.1*hash2(i,j)); shade(x,y,z); n++; } }
+        a.roll=(a.roll||0)+(THREE.MathUtils.clamp(-angDiff(h0??a.h,a.h)/Math.max(dt,.004)*a.v*.06,-.3,.3)-(a.roll||0))*Math.min(1,dt*5); a.wh=(a.wh||0)+a.v*dt/.335; a.ph+=a.v*dt*1.15; const y=gndY(a.x,a.z); seen.push([n,a]); body.put(n,a.x,y,a.z,a.h,[a.ph,1,0,0],a.roll,1,a.row); cyc.put(c++,a.x,y,a.z,a.h,[a.ph,a.wh,0,0],a.roll); shade(a.x,y,a.z,1,a.h); n++; }
+      for(let i=0;i<ng;i++){ const a=G[i], s=sample(a); if(a.kx!==a.pi+a.s){ if(a.kx!=null) a.who.forEach(q=>born(q)); a.kx=a.pi+a.s; a.ok=false; for(const sd of [1,-1]){ const o=(s.w/2+(s.foot?1.5:2.9))*sd, x=s.x+s.dz*o, z=s.z-s.dx*o; if(solid.clear(x,z,1.2)&&!(surfAt(x,z)&8)){ a.x=x; a.z=z; a.ok=true; break; } } } if(!a.ok||Math.hypot(a.x-you.x,a.z-you.z)<1.3) continue;
+        for(let j=0;j<a.n;j++){ const q=a.ph+j/a.n*6.2832+Math.sin(j*9+a.ph)*.25, rr=a.n>2?.72:.5, x=a.x+Math.sin(q)*rr, z=a.z+Math.cos(q)*rr, y=gndY(x,z); seen.push([n,a.who[j]]); body.put(n,x,y,z,q+Math.PI,[a.ph+j*2.1,0,0,.55+.45*Math.sin(j*5+a.ph)],0,a.who[j].sc,a.who[j].row); shade(x,y,z); n++; } }
       // you: always the last copy, which has your colours
-      if(you.show){ body.put(LAST,you.x,you.y,you.z,you.h,[you.ph,you.ride?1:0,you.amp,0],you.roll); for(let i=n;i<LAST;i++) body.put(i,0,-50,0,0,[0,0,0,0],0,0); shade(you.x,you.y,you.z,you.ride,you.h); n=MAXP; }
+      if(you.show){ body.put(LAST,you.x,you.y,you.z,you.h,[you.ph,you.ride?1:0,you.amp,0],you.roll,1,LAST); for(let i=n;i<LAST;i++) body.put(i,0,-50,0,0,[0,0,0,0],0,0); shade(you.x,you.y,you.z,you.ride,you.h); n=MAXP; }
       if(you.bike){ const b=you.bike; for(let i=c;i<NC;i++) cyc.put(i,0,-50,0,0,[0,0,0,0],0,0); cyc.put(NC,b.x,b.y,b.z,b.h,[you.ride?you.ph:b.ph||0,b.wh||0,0,0],b.roll); if(!you.ride) shade(b.x,b.y,b.z,1,b.h); c=NC+1; }
       body.show(n); cyc.show(c); park.cull(); sh.count=sn; sh.visible=sn>0; sh.instanceMatrix.needsUpdate=true; sh.material.opacity=.62-.25*nightN; flatB.opacity=flatC.opacity=LIT.cast*(1-nightN*.5); flatB.visible=flatC.visible=LIT.cast>.06; } };
 })();

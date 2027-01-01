@@ -56,12 +56,11 @@ def main():
             pg = page('?lite=0', 800, 450); pg.evaluate(WAIT, 6); before = pg.evaluate(WHO)
             if before is None: print('same people: this version of the game cannot tell who is who (crowd.who is missing)')
             else:
-                bad = 0; seen = len(before)
+                bad = sum(v['drawn'] != v['own'] for v in before.values()); sizes = [len(before)]; checked = len(before)
                 for h, w in [(2, 'clear'), (8.7, 'rain'), (13, 'clear'), (21, 'fog'), (9, 'clear')]:
-                    pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w]); pg.evaluate(WAIT, 6); now = pg.evaluate(WHO); seen = min(seen, len(now))
-                    for k, v in now.items():
-                        if k in before and before[k] != v: bad += 1
-                print(f'same people: {len(before)} drawn at the start, at least {seen} each time, {bad} changed their looks while the hour, rain and crowd size changed')
+                    pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w]); pg.evaluate(WAIT, 6); now = pg.evaluate(WHO); sizes.append(len(now)); checked += len(now)
+                    bad += sum(v['drawn'] != v['own'] for v in now.values()) + sum(k in before and before[k]['own'] != v['own'] for k, v in now.items())      # a copy shows another person's look, or somebody changed without leaving
+                print(f'same people: crowd sizes {sizes}, {checked} looks checked, {bad} wrong')
             pg.close()
         b.close()
     print('console errors:', errors or 'none')
