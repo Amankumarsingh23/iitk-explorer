@@ -45,6 +45,7 @@ function updateSun(){
   sun.target.position.copy(at);
   sun.position.copy(at).addScaledVector(LIGHT_DIR,2400);
   const cam=sun.shadow.camera; cam.left=-s;cam.right=s;cam.top=s;cam.bottom=-s; cam.near=100; cam.far=4800; cam.updateProjectionMatrix();
+  sun.shadow.bias=-.0004; sun.shadow.normalBias=.8; if(wk.on) walkShadow(at);   // js/explore/light.js
   const fk=wxCur.fogK;
   scene.fog.near=(d*0.8+150)*fk; scene.fog.far=(d*2.2+1250)*(0.35+0.65*fk)*(fk<0.5?0.55+fk:1);
   if(wk.on){ scene.fog.near=-1; scene.fog.far=AIR.far; }

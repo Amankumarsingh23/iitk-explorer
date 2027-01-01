@@ -51,8 +51,8 @@ const nature=(()=>{
         #include <project_vertex>`);
       // leaves are lit by the shape of the whole crown, and let some light through
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(vNormal);')
-        .replace('#include <opaque_fragment>','outgoingLight=outgoingLight*1.55+diffuseColor.rgb*(.035+.10*uDay);\n#include <opaque_fragment>');
-      sh.uniforms.uDay=skyU.sunVis; sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','if(vFogDepth<4.6&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>vFogDepth/4.6) discard;\n#include <color_fragment>'); sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader; };
+        .replace('#include <opaque_fragment>','outgoingLight=outgoingLight*1.45+diffuseColor.rgb*(.04+.19*uDay);\n#include <opaque_fragment>');
+      sh.uniforms.uDay=skyU.sunVis; sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','if(vFogDepth<4.6&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>vFogDepth/4.6) discard;\n#include <color_fragment>\n{ float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,l*vec3(1.0,1.0,.46),.55)*.82,step(diffuseColor.r*1.1,diffuseColor.g)); }'); sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader; };
     leaf.customProgramCacheKey=()=>'ex-leaf'; }
   const bark=new THREE.MeshLambertMaterial({color:0x5b4636});
   const inst=(g,m,n)=>{ const o=new THREE.InstancedMesh(g,m,n); o.count=0; o.castShadow=o.receiveShadow=true; o.frustumCulled=false; o.visible=false; scene.add(o); return o; };
@@ -74,7 +74,7 @@ const nature=(()=>{
   const tuft=(()=>{ const p=[],n=[],c=[]; for(let i=0;i<11;i++){ const a=f(0,6.283), r=f(0,.27), x=Math.cos(a*3)*r, z=Math.sin(a*3)*r, h=f(.08,.21), w=f(.008,.015), l=f(.02,.13), dx=Math.cos(a), dz=Math.sin(a);
       const mid=[x+dx*l*.35,h*.6,z+dz*l*.35], tip=[x+dx*l,h,z+dz*l]; const V=(v,s)=>{ p.push(...v); n.push(0,1,0); c.push(s,s,s); };
       const a0=[x-dz*w,0,z+dx*w],b0=[x+dz*w,0,z-dx*w],a1=[mid[0]-dz*w*.7,mid[1],mid[2]+dx*w*.7],b1=[mid[0]+dz*w*.7,mid[1],mid[2]-dx*w*.7];
-      V(a0,.5);V(b0,.5);V(b1,.85); V(a0,.5);V(b1,.85);V(a1,.85); V(a1,.85);V(b1,.85);V(tip,1.15); }
+      V(a0,.68);V(b0,.68);V(b1,.88); V(a0,.68);V(b1,.88);V(a1,.85); V(a1,.85);V(b1,.85);V(tip,1.15); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); return g; })();
   const grassMat=seasonize(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})); const gAt={value:new THREE.Vector2()};
   { const prev=grassMat.onBeforeCompile; grassMat.onBeforeCompile=(sh,r)=>{ prev(sh,r); Object.assign(sh.uniforms,{uTime:TIME,uWind:windU,uAt:gAt});
@@ -84,7 +84,7 @@ const nature=(()=>{
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(vNormal);'); };
     grassMat.customProgramCacheKey=()=>'ex-grass'; }
   const STEP=isCoarse?.62:.46, GMAX=Math.ceil(Math.PI*(GRASS_R+5)**2/(STEP*STEP)); const grass=inst(tuft,grassMat,GMAX); grass.castShadow=false; grass.setColorAt(0,C('#fff'));
-  const g1=C('#6f9440'), g2=C('#8aa44c'), g3=C('#b0a865'), col=new THREE.Color();
+  const g1=C('#56682f'), g2=C('#66753a'), g3=C('#857c50'), col=new THREE.Color();
   function fillGrass(x,z){ const R0=GRASS_R+5, A=grass.instanceMatrix.array, D=grass.instanceColor.array; let n=0; const i0=Math.floor((x-R0)/STEP), i1=Math.ceil((x+R0)/STEP), j0=Math.floor((z-R0)/STEP), j1=Math.ceil((z+R0)/STEP);
     for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++){ const h=hash2(i,j), h2=hash2(j+911,i-377), px=(i+h)*STEP, pz=(j+h2)*STEP; if((px-x)**2+(pz-z)**2>R0*R0) continue;
       if(surfAt(px-.3,pz-.3)||surfAt(px+.3,pz+.3)||surfAt(px-.3,pz+.3)||surfAt(px+.3,pz-.3)) continue;

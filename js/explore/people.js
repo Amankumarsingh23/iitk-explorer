@@ -38,7 +38,12 @@ const POSE=`attribute float aP,aM; attribute vec4 aA; varying vec3 vKol;
   void rx(inout vec3 p,inout vec3 n,vec3 o,float a){ float c=cos(a),s=sin(a); vec3 q=p-o; p=o+vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); }\n`;
 function poseMat(decl,body){ const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide}); m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uSky=skyU.hor;
     sh.vertexShader=POSE+decl+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(normal); vec3 pP=position; pose(pP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pP;');
-    sh.fragmentShader='varying vec3 vKol; uniform vec3 uSky;\n'+sh.fragmentShader.replace('#include <color_fragment>',(body==='body'?'if(vFogDepth<1.7&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(vFogDepth-.7)) discard;\n':'')+'diffuseColor.rgb=vKol;').replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*uSky*.16;\n#include <opaque_fragment>'); }; m.customProgramCacheKey=()=>'ex-pose-'+body; return m; }
+    sh.fragmentShader='varying vec3 vKol; uniform vec3 uSky;\n'+sh.fragmentShader.replace('#include <color_fragment>',(body==='body'?'if(vFogDepth<1.7&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(vFogDepth-.7)) discard;\n':'')+'diffuseColor.rgb=vKol;').replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*uSky*.16;\n#include <opaque_fragment>'); }; m.customProgramCacheKey=()=>'ex-pose-'+body; m.userData.decl=decl; return m; }
+// their real shadow: the same moving model pressed flat on the ground, away from the sun. Only where the sun reaches, and never twice on one spot (stencil)
+function flatShade(from,key){ const m=new THREE.ShadowMaterial({color:0x04050a,depthWrite:false,side:THREE.DoubleSide,stencilWrite:true,stencilFunc:THREE.EqualStencilFunc,stencilRef:0,stencilZPass:THREE.IncrementStencilOp});
+  m.onBeforeCompile=sh=>{ sh.uniforms.uTime=TIME; sh.uniforms.uL={value:LIGHT_DIR}; sh.vertexShader=POSE+'uniform vec3 uL;\n'+from.userData.decl+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(normal); vec3 pP=position; pose(pP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=pP;')
+      .replace('#include <project_vertex>','vec4 wp=instanceMatrix*vec4(transformed,1.); float y0=instanceMatrix[3].y+.025; wp.xz-=uL.xz/uL.y*max(wp.y-y0,0.); wp.y=y0; vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>','vec4 worldPosition=wp;');
+    sh.fragmentShader=sh.fragmentShader.replace('( 1.0 - getShadowMask() )','getShadowMask()'); }; m.customProgramCacheKey=()=>'ex-flat-'+key; return m; }
 // aA: phase, mode (0 on foot, 1 cycling), how big the steps are, talking with the hands
 const bodyMat=poseMat(`attribute vec3 aC1,aC2,aC3; attribute vec2 aF; uniform float uTime;
   void pose(inout vec3 p,inout vec3 n){ float id=floor(aP+.5), ride=aA.y, amp=aA.z; vec3 skin=aC3;
@@ -57,17 +62,23 @@ const bodyMat=poseMat(`attribute vec3 aC1,aC2,aC3; attribute vec2 aF; uniform fl
     if(ride>.5) p+=vec3(0.,.08,-.18); else p.y+=amp*(.022*cos(2.*aA.x)-.016); }\n`,'body');
 const cycleMat=poseMat(`attribute vec3 aC1; uniform float uTime;
   void pose(inout vec3 p,inout vec3 n){ vKol=aM<.5?aC1:aM<1.5?vec3(.022):vec3(.36,.37,.38); if(aP>2.5) rx(p,n,vec3(0.,.28,.02),aA.x); else if(aP>.5) rx(p,n,vec3(0.,.335,aP<1.5?-.53:.55),aA.y); }\n`,'cycle');
+const FLAT_N=64;
 class Troop{ // many copies of one model, each with its own pose and colours
-  constructor(geo,mat,n,cols){ this.g=geo.clone(); this.n=n; this.at={}; for(const [k,s] of [['aA',4],...cols]){ const a=new THREE.InstancedBufferAttribute(new Float32Array(n*s),s); a.setUsage(THREE.DynamicDrawUsage); this.g.setAttribute(k,a); this.at[k]=a; }
-    this.m=new THREE.InstancedMesh(this.g,mat,n); this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.m.frustumCulled=false; this.m.count=0; this.m.visible=false; scene.add(this.m); }
-  put(i,x,y,z,h,a,roll=0,s=1){ _E.set(0,h,roll,'YXZ'); _Q.setFromEuler(_E); _P.set(x,y,z); _S.setScalar(s); _M.compose(_P,_Q,_S); this.m.setMatrixAt(i,_M); this.at.aA.setXYZW(i,...a); }
-  show(n){ this.m.count=n; this.m.visible=n>0; }
+  constructor(geo,mat,n,cols,flat){ this.g=geo.clone(); this.n=n; this.at={}; for(const [k,s] of [['aA',4],...cols]){ const a=new THREE.InstancedBufferAttribute(new Float32Array(n*s),s); a.setUsage(THREE.DynamicDrawUsage); this.g.setAttribute(k,a); this.at[k]=a; }
+    this.m=new THREE.InstancedMesh(this.g,mat,n); this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.m.frustumCulled=false; this.m.count=0; this.m.visible=false; this.m.receiveShadow=true; scene.add(this.m);
+    // shadows only for those within 45 m: further away nobody can see them, and they cost as much as the people themselves
+    const fg=geo.clone(), fa=this.fa=(cols.some(c=>c[0]==='aF')?['aA','aF']:['aA']).map(k=>{ const s=this.at[k].itemSize, a=new THREE.InstancedBufferAttribute(new Float32Array(FLAT_N*s),s); a.setUsage(THREE.DynamicDrawUsage); fg.setAttribute(k,a); return [this.at[k],a,s]; }); this.fn=0;
+    const f=this.f=new THREE.InstancedMesh(fg,flat,FLAT_N); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.count=0; f.frustumCulled=false; f.receiveShadow=true; f.visible=false; f.renderOrder=12.9; scene.add(f); }
+  put(i,x,y,z,h,a,roll=0,s=1){ _E.set(0,h,roll,'YXZ'); _Q.setFromEuler(_E); _P.set(x,y,z); _S.setScalar(s); _M.compose(_P,_Q,_S); this.m.setMatrixAt(i,_M); this.at.aA.setXYZW(i,...a);
+    if(this.fn<FLAT_N&&(x-wk.x)**2+(z-wk.z)**2<2025&&y>-9){ const j=this.fn++; this.f.setMatrixAt(j,_M); for(const [from,to,s] of this.fa) for(let q=0;q<s;q++) to.array[j*s+q]=from.array[i*s+q]; } }
+  show(n){ const f=this.f, c=n?this.fn:0; this.fn=0; this.m.count=n; this.m.visible=n>0; f.count=c; f.visible=c>0; if(c){ f.instanceMatrix.needsUpdate=true; for(const q of this.fa) q[1].needsUpdate=true; } }
   sync(all){ this.m.instanceMatrix.needsUpdate=true; this.at.aA.needsUpdate=true; if(all) for(const k in this.at) this.at[k].needsUpdate=true; } }
 const gndY=(x,z)=>{ const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
 
 const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.length)|0], NW=isCoarse?30:76, NC=isCoarse?10:28, NG=isCoarse?4:10, MAXP=NW+NC+NG*4+1, LAST=MAXP-1, R=150;
   const SH=['#c8403c','#2f5fb8','#e9e9e4','#22252c','#d99a2b','#1f7a6a','#7d4aa8','#e07b52','#4b94cf','#8f9a86','#f0e3c8','#a83a63','#3f4f3a','#6b7f99'].map(C), PT=['#232a38','#31425e','#4c3f33','#17191d','#565b64','#8c8068'].map(C), SK=['#8d5a3b','#a86f4a','#75472d','#b98158','#96633f'].map(C), BK=['#1b1d22','#8c1f24','#1e3f7a','#20553a','#6d6f74','#b8641d'].map(C);
-  const body=new Troop(bodyGeo,bodyMat,MAXP,[['aC1',3],['aC2',3],['aC3',3],['aF',2]]), cyc=new Troop(cycleGeo,cycleMat,NC+1,[['aC1',3]]), park=new Troop(cycleGeo,cycleMat,420,[['aC1',3]]);
+  const flatB=flatShade(bodyMat,'body'), flatC=flatShade(cycleMat,'cycle');
+  const body=new Troop(bodyGeo,bodyMat,MAXP,[['aC1',3],['aC2',3],['aC3',3],['aF',2]],flatB), cyc=new Troop(cycleGeo,cycleMat,NC+1,[['aC1',3]],flatC), park=new Troop(cycleGeo,cycleMat,420,[['aC1',3]],flatC);
   const dress=(i,bag=.55)=>{ const c=pick(SH),p=pick(PT),s=pick(SK); body.at.aC1.setXYZ(i,c.r,c.g,c.b); body.at.aC2.setXYZ(i,p.r,p.g,p.b); body.at.aC3.setXYZ(i,s.r,s.g,s.b); body.at.aF.setXY(i,r()<bag?1:0,r()<.3?1:0); };
   for(let i=0;i<MAXP;i++) dress(i); for(let i=0;i<=NC;i++){ const c=pick(BK); cyc.at.aC1.setXYZ(i,c.r,c.g,c.b); }
   { const c=C('#7a1420'), p=C('#26324a'), s=SK[0], b=C('#b3161f'); body.at.aC1.setXYZ(LAST,c.r,c.g,c.b); body.at.aC2.setXYZ(LAST,p.r,p.g,p.b); body.at.aC3.setXYZ(LAST,s.r,s.g,s.b); body.at.aF.setXY(LAST,1,0); cyc.at.aC1.setXYZ(NC,b.r,b.g,b.b); }   // you
@@ -76,10 +87,10 @@ const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.len
   // friends walking side by side
   for(let i=1;i<NW;i+=2) if(r()<.5) W[i].pal=W[i-1];
   const lead=W.filter(a=>!a.pal);
-  // soft round shadows under everyone
+  // soft contact shade right under everyone
   const sh=(()=>{ const g=new THREE.PlaneGeometry(1,1); g.rotateX(-Math.PI/2); const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), q=x.createRadialGradient(32,32,2,32,32,31); q.addColorStop(0,'rgba(0,0,0,.9)'); q.addColorStop(.5,'rgba(0,0,0,.5)'); q.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=q; x.fillRect(0,0,64,64);
     const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:.5,depthWrite:false}),MAXP); m.renderOrder=13; m.frustumCulled=false; m.count=0; m.visible=false; scene.add(m); return m; })();
-  let sn=0; const shade=(x,y,z,long)=>{ const l=LIGHT_DIR, k=Math.hypot(l.x,l.z)||1, len=Math.min(2.2,.75/Math.max(.25,l.y)*.9); _E.set(0,Math.atan2(-l.x,-l.z),0,'YXZ'); _Q.setFromEuler(_E); _P.set(x-l.x/k*len*.32,y+.03,z-l.z/k*len*.32); _S.set(long?.95:.62,1,len+(long?.7:.2)); _M.compose(_P,_Q,_S); sh.setMatrixAt(sn++,_M); };
+  let sn=0; const shade=(x,y,z,long,h=0)=>{ _E.set(0,h,0,'YXZ'); _Q.setFromEuler(_E); _P.set(x,y+.02,z); _S.set(long?.72:.80,1,long?2.1:.80); _M.compose(_P,_Q,_S); sh.setMatrixAt(sn++,_M); };
   // --- parked cycles: at the map's cycle stands, and in rows along the hall blocks
   const lot=[]; { const row=(x,z,ux,uz,n)=>{ const t=[]; for(let k=0;k<n;k++){ const px=x+ux*(k-(n-1)/2)*.66, pz=z+uz*(k-(n-1)/2)*.66; if(r()<.22) continue; if(!solid.clear(px,pz,.75)||surfAt(px,pz)&8) continue; if(treeKit.bushes.some(b=>Math.abs(b.x-px)<1.4&&Math.abs(b.z-pz)<1.4)) continue; t.push([px,pz]); } if(t.length<3) return false; const h=Math.atan2(-uz,ux);
         for(const [px,pz] of t) lot.push({x:px+f(-.05,.05),z:pz+f(-.1,.1),h:h+f(-.09,.09)+(r()<.12?Math.PI:0),roll:f(.06,.13),c:pick(BK),ph:f(0,6)}); return true; };
@@ -105,11 +116,11 @@ const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.len
         else { s=sample(p); a.v=p.v; a.dodge=p.dodge; a.off=p.off+(p.off>0?.72:-.72)*(s.foot&&Math.abs(p.off)>.3?-1:1); }
         const h=Math.atan2(s.dx,s.dz); glide(a,s.x+s.dz*a.off,s.z-s.dx*a.off,h,5); if(p) shy(a,.75); solid.skirt(a,.3); a.ph+=a.v*dt*3.9/a.sc; const y=gndY(a.x,a.z); body.put(n,a.x,y,a.z,a.h,[a.ph,0,Math.min(1,a.v/1.2),p?.25:0],0,a.sc); shade(a.x,y,a.z); n++; }
       const slot0=n; let c=0; for(let i=0;i<nc;i++){ const a=Y[i], ahead=shy(a,.9), go=a.v0*(ahead<7?Math.max(0,(ahead-2)/5):1); a.v+=(go-a.v)*Math.min(1,dt*2); advance(a,a.v*dt); const s=sample(a), off=s.foot?-.3:s.w/2-.85, h=Math.atan2(s.dx,s.dz), h0=a.h; glide(a,s.x-s.dz*off,s.z+s.dx*off,h,4);
-        a.roll=(a.roll||0)+(THREE.MathUtils.clamp(-angDiff(h0??a.h,a.h)/Math.max(dt,.004)*a.v*.06,-.3,.3)-(a.roll||0))*Math.min(1,dt*5); a.wh=(a.wh||0)+a.v*dt/.335; a.ph+=a.v*dt*1.15; const y=gndY(a.x,a.z); body.put(n,a.x,y,a.z,a.h,[a.ph,1,0,0],a.roll,1); cyc.put(c++,a.x,y,a.z,a.h,[a.ph,a.wh,0,0],a.roll); shade(a.x,y,a.z,1); n++; }
+        a.roll=(a.roll||0)+(THREE.MathUtils.clamp(-angDiff(h0??a.h,a.h)/Math.max(dt,.004)*a.v*.06,-.3,.3)-(a.roll||0))*Math.min(1,dt*5); a.wh=(a.wh||0)+a.v*dt/.335; a.ph+=a.v*dt*1.15; const y=gndY(a.x,a.z); body.put(n,a.x,y,a.z,a.h,[a.ph,1,0,0],a.roll,1); cyc.put(c++,a.x,y,a.z,a.h,[a.ph,a.wh,0,0],a.roll); shade(a.x,y,a.z,1,a.h); n++; }
       for(let i=0;i<ng;i++){ const a=G[i], s=sample(a); if(a.kx!==a.pi+a.s){ a.kx=a.pi+a.s; a.ok=false; for(const sd of [1,-1]){ const o=(s.w/2+(s.foot?1.5:2.9))*sd, x=s.x+s.dz*o, z=s.z-s.dx*o; if(solid.clear(x,z,1.2)&&!(surfAt(x,z)&8)){ a.x=x; a.z=z; a.ok=true; break; } } } if(!a.ok||Math.hypot(a.x-you.x,a.z-you.z)<1.3) continue;
         for(let j=0;j<a.n;j++){ const q=a.ph+j/a.n*6.2832+Math.sin(j*9+a.ph)*.25, rr=a.n>2?.72:.5, x=a.x+Math.sin(q)*rr, z=a.z+Math.cos(q)*rr, y=gndY(x,z); body.put(n,x,y,z,q+Math.PI,[a.ph+j*2.1,0,0,.55+.45*Math.sin(j*5+a.ph)],0,.95+.1*hash2(i,j)); shade(x,y,z); n++; } }
       // you: always the last copy, which has your colours
-      if(you.show){ body.put(LAST,you.x,you.y,you.z,you.h,[you.ph,you.ride?1:0,you.amp,0],you.roll); for(let i=n;i<LAST;i++) body.put(i,0,-50,0,0,[0,0,0,0],0,0); shade(you.x,you.y,you.z,you.ride); n=MAXP; }
-      if(you.bike){ const b=you.bike; for(let i=c;i<NC;i++) cyc.put(i,0,-50,0,0,[0,0,0,0],0,0); cyc.put(NC,b.x,b.y,b.z,b.h,[you.ride?you.ph:b.ph||0,b.wh||0,0,0],b.roll); if(!you.ride) shade(b.x,b.y,b.z,1); c=NC+1; }
-      body.show(n); cyc.show(c); body.sync(!this.sent); this.sent=true; cyc.sync(false); sh.count=sn; sh.visible=sn>0; sh.instanceMatrix.needsUpdate=true; sh.material.opacity=.20+.38*(1-wxCur.gray)*(1-nightN*.6); } };
+      if(you.show){ body.put(LAST,you.x,you.y,you.z,you.h,[you.ph,you.ride?1:0,you.amp,0],you.roll); for(let i=n;i<LAST;i++) body.put(i,0,-50,0,0,[0,0,0,0],0,0); shade(you.x,you.y,you.z,you.ride,you.h); n=MAXP; }
+      if(you.bike){ const b=you.bike; for(let i=c;i<NC;i++) cyc.put(i,0,-50,0,0,[0,0,0,0],0,0); cyc.put(NC,b.x,b.y,b.z,b.h,[you.ride?you.ph:b.ph||0,b.wh||0,0,0],b.roll); if(!you.ride) shade(b.x,b.y,b.z,1,b.h); c=NC+1; }
+      body.show(n); cyc.show(c); body.sync(!this.sent); this.sent=true; cyc.sync(false); sh.count=sn; sh.visible=sn>0; sh.instanceMatrix.needsUpdate=true; sh.material.opacity=.62-.25*nightN; flatB.opacity=flatC.opacity=LIT.cast*(1-nightN*.5); flatB.visible=flatC.visible=LIT.cast>.06; } };
 })();

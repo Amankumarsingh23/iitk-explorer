@@ -6,7 +6,7 @@ const you={x:0,y:0,z:0,h:0,ph:0,amp:0,roll:0,ride:false,show:false,sp:0,steer:0,
 try{ you.third=localStorage.getItem('iitk3d.first')!=='1'; }catch(e){}
 document.addEventListener('mousemove',()=>{ you.mt=performance.now(); });
 const yawOf=h=>h+Math.PI, $=id=>document.getElementById(id);
-function placeBike(){ if(you.bike) return; you.bike={x:START[0]+2.3,z:START[1]-2.2,h:.25,roll:.09,wh:0,ph:.6}; you.bike.y=gndY(you.bike.x,you.bike.z); }
+function placeBike(){ if(you.bike) return; you.bike={x:START[0]+.5,z:START[1]+2.0,h:1.3,roll:.09,wh:0,ph:.6}; you.bike.y=gndY(you.bike.x,you.bike.z); }
 function nearBike(){ const b=you.bike, d=b?Math.hypot(b.x-wk.x,b.z-wk.z):99; if(d<2.8) return b; return crowd.near(wk.x,wk.z,2.2); }
 function useBike(){ if(you.ride){ if(you.sp>3.5){ you.sp=3.4; return; } const b=you.bike, s=Math.cos(you.h), c=-Math.sin(you.h); Object.assign(b,{x:wk.x,z:wk.z,y:gndY(wk.x,wk.z),h:you.h,roll:.09,ph:.6}); you.ride=false; you.sp=0; [wk.x,wk.z]=solid.move(wk.x,wk.z,s*.85,c*.85); wk.vx=wk.vz=0; return; }
   const b=nearBike(); if(!b) return; if(b!==you.bike){ crowd.take(b); const c=b.c; crowd.cyc.at.aC1.setXYZ(crowd.NC,c.r,c.g,c.b); crowd.cyc.at.aC1.needsUpdate=true; you.bike={wh:0}; }

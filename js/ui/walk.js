@@ -10,8 +10,8 @@ const blocked=(x,z)=>{ if(Math.abs(x)>EXT-25||Math.abs(z)>EXT-25) return true; r
 const freeAt=(x,z)=>!blocked(x,z)&&!blocked(x+.5,z)&&!blocked(x-.5,z)&&!blocked(x,z+.5)&&!blocked(x,z-.5);
 function findSpot(x,z){ for(let r=0;r<300;r+=3){ const n=Math.max(1,Math.round(r*1.6)); for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r; if(roadAt(px,pz)&&freeAt(px,pz)) return [px,pz]; } } return [x,z]; }
 const EYE=1.68+0.15, WALK_V=2.3, RUN_V=6.2, WALK_FOV=58, MAP_FOV=camera.fov;
-// where the explorer starts: [x, z, look-at x, look-at z]. 5th Avenue, facing Hall 1
-const START=[-201,428,-262,432];
+// where the explorer starts: [x, z, look-at x, look-at z]. 6th Avenue, just outside the front gate of Hall 1 (Saumya Sports is behind you)
+const START=[-386.2,435.2,-313,434];
 const hintEl=document.getElementById('hint'); const isTouch=matchMedia('(pointer:coarse)').matches; if(isTouch) document.body.classList.add('touch');
 function showHint(txt,ms=6500){ hintEl.textContent=txt; hintEl.classList.remove('gone'); clearTimeout(hintTimer); hintTimer=setTimeout(hideHint,ms); }
 function enterWalk(at){

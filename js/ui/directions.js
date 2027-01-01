@@ -18,10 +18,10 @@ const NOENTRY=[
   [-566,488,-566,625]    // Hall 3, west side
 ];
 const GATES={'girls hall 6':[{n:'AB Gate',x:-134,z:869},{n:'CD Gate',x:-20,z:972}]};
-const gatesFor=pl=>{ const k=(pl.name||'').toLowerCase().replace(/^gh ?6$/,'girls hall 6'); return GATES[k]||null; };
+const gatesFor=pl=>{ const k=(pl.name||'').toLowerCase().replace(/^gh ?6$/,'girls hall 6'); return GATES[k]||hallWall.gatesAt(pl.x,pl.z); };      // or the gates of a walled hall (js/world/hall-walls.js)
 function segX(ax,az,bx,bz,cx,cz,dx,dz){ const d=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx); if(Math.abs(d)<1e-9) return false;
   const t=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/d, u=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/d; return t>0&&t<1&&u>0&&u<1; }
-const crossesNoEntry=(ax,az,bx,bz)=>NOENTRY.some(c=>segX(ax,az,bx,bz,c[0],c[1],c[2],c[3]));
+const crossesNoEntry=(ax,az,bx,bz)=>hallWall.crosses(ax,az,bx,bz)||NOENTRY.some(c=>segX(ax,az,bx,bz,c[0],c[1],c[2],c[3]));
 function nearPoly(x,z,p){ for(let i=0;i+3<p.length;i+=2){ const ax=p[i],az=p[i+1],dx=p[i+2]-ax,dz=p[i+3]-az,L=dx*dx+dz*dz||1;
   const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L)); if(Math.hypot(x-ax-dx*t,z-az-dz*t)<2.5) return true; } return false; }
 const isClosed=(a,b)=>CLOSED.some(p=>nearPoly(a[0],a[1],p)&&nearPoly(b[0],b[1],p)&&nearPoly((a[0]+b[0])/2,(a[1]+b[1])/2,p));

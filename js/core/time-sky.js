@@ -77,7 +77,7 @@ function applyAtmos(){
   skyU.glow.value.copy(L.glow); skyU.glowAmt.value=L.ga*(1-w.gray*.85);
   skyU.haze.value=w.haze;
   scene.fog.color.copy(skyU.hor.value);
-  hemi.color.copy(L.hs).lerp(gray,w.gray*.5).lerp(C('#fff3e2'),EX.uEx.value*.5*(1-THREE.MathUtils.smoothstep(-e,-3,7))); hemi.groundColor.copy(L.hg); hemi.intensity=L.hi*w.hemi*(1+EX.uEx.value*1.0*(1-nightN));   // at street level light bounces into the shade
+  hemi.color.copy(L.hs).lerp(gray,w.gray*.5).lerp(C('#fff3e2'),EX.uEx.value*.5*(1-THREE.MathUtils.smoothstep(-e,-3,7))); hemi.groundColor.copy(L.hg); hemi.intensity=L.hi*w.hemi;
   const sd=dirFrom(e,sp.az); skyU.sunDir.value.copy(sd); skyU.sunCol.value.copy(L.sc); skyU.sunVis.value=L.sv*(1-w.gray*.92);
   if(e>-3) LIGHT_DIR.copy(dirFrom(Math.max(e,9),sp.az)); else LIGHT_DIR.copy(MOON_DIR);
   sun.color.copy(L.sc); sun.intensity=L.si*(e>-3?w.sun:(1-w.gray*.7));
@@ -93,6 +93,7 @@ function applyAtmos(){
   if(footM) footM.material.color.setScalar(1-0.22*w.rain);
   cloudMat.color.copy(w.cc); cloudMat.emissive.copy(scene.fog.color).multiplyScalar(.28);
   rainMat.uniforms.uCol.value.copy(scene.fog.color).lerp(C('#ffffff'),.55);
+  walkLight(w,n);   // js/explore/light.js
   windU.value=.7+w.rain*1.6+w.gray*.3; envDirty=true; shadowDirty=true; updateTimeUI();
 }
 

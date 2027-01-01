@@ -37,6 +37,7 @@ for(const v of vehicular){
 for(const t of (data.trees||[])) if(!occAt(t[0],t[1])) trees.unshift([t[0],t[1],0,rr(1.1,1.35)]);
 if(trees.length>MAXT){ const keep=trees.splice(0,0); for(let i=trees.length-1;i>0;i--){ const j=(R()*(i+1))|0; [trees[i],trees[j]]=[trees[j],trees[i]]; } trees.length=MAXT; }
 keepTreesClear(trees,bushes);   // move trees and bushes off buildings and paving (js/world/clearance.js)
+hallWall.clear(trees,bushes);   // js/world/hall-walls.js
 
 const treeKit={trees:[],bushes:[],trunks:null,bushMesh:null,leafTint:null};   // what was planted where: used by js/explore/ for the detailed trees near the walker
 {

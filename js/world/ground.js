@@ -68,6 +68,16 @@ const toAo=v=>(v+EXT)/(2*EXT)*AON;
 const parkingAreas=[], solarAreas=[], panels=[], bushes=[], cars=[];
 dc.globalCompositeOperation='lighten';
 const courtCols={basketball:'#c0714f',tennis:'#3f8477',volleyball:'#c98a55',badminton:'#4f8a7a',squash:'#b77b52',roller_skating:'#8f8f97'};
+// Hall 1's basketball court, painted as in the photos: blue inside green, light blue inside the three-point line, maroon key
+function paintCourt(r){ const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), q=d(r[0],r[1])>d(r[1],r[2])?r:[r[1],r[2],r[3],r[0]];      // q[0] to q[1] is a long side
+  const L=d(q[0],q[1]), W=d(q[1],q[2]), [cx,cz]=centroid(r), ux=(q[1][0]-q[0][0])/L, uz=(q[1][1]-q[0][1])/L, P=(u,v)=>[cx+ux*u-uz*v,cz+uz*u+ux*v];
+  const hl=Math.min(14,L/2-1), hw=Math.min(7.5,W/2-1), white=C('#e9ebe6'), fill=(pts,col)=>fillPoly(areaGeo.court,[pts],.12,C(col)), line=pts=>ribbon(areaGeo.lines,pts,.09,.18,white,false);
+  const box=(u0,u1,v)=>[P(u0,-v),P(u1,-v),P(u1,v),P(u0,v)], arc=(u,rad,a0,a1)=>Array.from({length:25},(_,i)=>{ const a=a0+(a1-a0)*i/24; return P(u+Math.cos(a)*rad,Math.sin(a)*rad); });
+  fill(r,'#708f84'); fill(box(-hl,hl,hw),'#657ba3'); fill(arc(0,1.8,0,6.2832).slice(0,24),'#708f84');
+  for(const s of [-1,1]){ const hoop=s*(hl-1.575), b=Math.asin(6.6/6.75), f=s<0?0:Math.PI, e=6.6*(s<0?-1:1), three=[P(s*hl,e),...arc(hoop,6.75,f-b,f+b),P(s*hl,-e)];
+    fill(three,'#93b0c1'); fill(box(s*hl,s*(hl-5.8),2.45),'#84585a'); const ft=arc(s*(hl-5.8),1.8,f-Math.PI/2,f+Math.PI/2); fill(ft,'#708f84');
+    line(three); line(ft); const k=box(s*hl,s*(hl-5.8),2.45); line([...k,k[0]]); }
+  const o=box(-hl,hl,hw); line([...o,o[0]]); line([P(0,-hw),P(0,hw)]); line(arc(0,1.8,0,6.2832)); }
 for(const a of data.areas){
   const rings=a.r.map(toPts); const t=a.t;
   if(t==='resid'){ fillPoly(areaGeo.resid,rings,0.02,null||C('#9bc463')); dc.fillStyle='#4a4a4a'; ctxPoly(dc,rings); dc.fill('evenodd'); }
@@ -86,6 +96,7 @@ for(const a of data.areas){
     ribbon(areaGeo.lines,inner.concat([inner[0]]),0.3,0.19,C('#f4f1e8'),false); }
   else if(t.startsWith('pitch')){
     const sport=t.split(':')[1];
+    if(sport==='basketball'&&Math.hypot(centroid(rings[0])[0]+222,centroid(rings[0])[1]-362)<8){ paintCourt(rings[0]); oc.fillStyle='#fff'; ctxPoly(oc,rings); oc.fill('evenodd'); continue; }
     const col=courtCols[sport];
     if(col) fillPoly(areaGeo.court,rings,0.12,C(col));
     else fillPoly(areaGeo.field,rings,0.12,C('#86c65b'));

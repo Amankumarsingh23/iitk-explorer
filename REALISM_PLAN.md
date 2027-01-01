@@ -1,0 +1,114 @@
+# Realism plan: IITK Explorer
+
+The goal: a screenshot from the game should, at first glance, look like a phone photo taken on the IIT Kanpur campus.
+
+One task at a time. Each task is done in the work chat, its report goes back to the planning chat, and only then is the next prompt written.
+
+## Progress
+
+| # | Task | Status | Speed after | Notes |
+|---|---|---|---|---|
+| 1 | Light, shadows and colour | Done | 44 fps at k 0.75 (before: 45 at 0.75). Without the 60 fps limit, k 1: about 68 fps (before: 74) | Day brightness 0.51 to 0.39. Look: `js/explore/light.js`. Test: `python tools/views.py --out name`. Still under the 50 fps aim, as before |
+| 2 | Ground: roads, paths, grass | Next | | Task 1 checked 2027-01-01: 44.7 fps at k 0.75, no errors |
+| 3 | Walls and windows | Waiting | | |
+| 4 | Building details | Waiting | | |
+| 5 | Trees and plants | Waiting | | |
+| 6 | People | Waiting | | |
+| 7 | Camera and movement | Waiting | | |
+| 8 | Campus life and street details | Waiting | | |
+| 9 | Rain, puddles and night | Waiting | | |
+| 10 | Hall 1 from real photos | Started, needs photos | | Done early: start at the front gate, boundary wall with two gates, painted court. Also the academic area wall with its gates. Also walls and front gates for the other halls (not Hall 14), and the paths inside Hall 1. The rest waits for photos |
+| 11 | Real campus sound | Needs recordings | | |
+| 12 | Final polish | Waiting | | |
+
+**Real photos:** read `reference/NOTES.md` (open questions: `reference/DOUBTS.md`) before every task and compare with the pictures in `reference/photos/`.
+
+## Rules for every task
+
+1. **Speed.** Target laptop: Vivobook 15, i5-12500H, Iris Xe, no graphics card. Aim for 50 fps or more while walking and cycling at 1366x768. Always report fps together with `__api.sharp.k` (picture sharpness, 0.75 to 1), because the game lowers sharpness to hold its speed. Compare before and after back to back, with other heavy programs closed.
+2. **Same game.** Controls, the 35 places, cycling, collisions, minimap and the map view must work as before. Street-level looks are gated by `EX.uEx` (0 map, 1 walking).
+3. **Same pictures.** Use the fixed viewpoints made in Task 1, before and after. Look at them and compare with a real photo. Fix the worst thing, then look again, at least three rounds.
+4. **Code rules.** No build step. three.js stays at 0.160. All files listed in `index.html` run as one program, so top-level names must be unique, and a changed file needs its `?v=` bumped. Keep each file's line endings.
+5. **Downloads.** Only CC0 material (Poly Haven, ambientCG), 1k JPG, stored in `assets/` and listed with its source in `assets/SOURCES.md`. Whole game: 25 MB of assets at most. If a file fails to load, the current look must remain.
+6. **Real campus.** No invented logos, and no real people's names or faces. Where the real look is unknown, keep it plain and list it as a guess.
+7. **Git.** Commit only when Aman says so. Never push to `upstream`.
+
+## The tasks
+
+Numbers in brackets are ideas from `make_it_realistic.txt`. "Ours" marks what this plan adds.
+
+### 1. Light, shadows and colour (1, 2, 7, 18, 38, 87)
+- **Why first:** every later material is judged under this light. Today the picture is too bright and flat: average brightness 0.59 in the walking view, where the guide suggests 0.35 to 0.50 by day.
+- **Do:** darker, believable exposure; real dark areas; duller greens; finer shadows near the player that start at the feet; soft contact shade under trees, cars, walls and people; gentle film colour; haze that separates distances.
+- **Ours:** a repeatable test script with fixed viewpoints, brightness and fps.
+- **Done when:** objects sit on the ground instead of floating, and each view has a clear bright and dark side.
+
+### 2. Ground: roads, paths, grass (21, 23, 27, 31, 38)
+- **Why:** it fills about half of the screen, and the photos show it is far from the real campus.
+- **Speed first:** the game runs at about 45 fps with sharpness 0.75, so there is nothing to spare. The ground is drawn in many stacked layers (ground, hall grounds, parks, paving, kerbs, roads), each fully shaded and mostly hidden by the next. Save time there before adding anything.
+- **Roads (photos 04, 06):** pale grey worn asphalt, white line along the edges, short yellowish dashes in the middle, rough broken edge, concrete gutter, low kerb.
+- **Footpaths (04, 06):** six-sided paving blocks, grey with some reddish ones, sunk and dusty in places. Not beside every road.
+- **Blue cycle track (05):** worn blue paint with grey showing through, yellow dashes, white edges. Only where Aman confirms it.
+- **Grass (01, 02):** dry grey-brown in winter with bare soil and some litter of leaves, bright green in monsoon, tied to the existing seasons.
+- **Courts (07):** the other 14 basketball courts painted like Hall 1's.
+- **Done when:** the cycling view can stand beside photo 04, no two 20 m pieces look the same, the grass has no hard border, and fps and sharpness are no worse than before.
+
+### 3. Walls and windows (31, 38, 45, 54)
+- **From the photos (01, 02):** hall brick is deep maroon in tall panels inside a cream frame, windows set back with dark grilles. Halls 12 and newer look different. Boundary walls for the other halls, once their gates are known.
+- **Do:** scanned brick, plaster and concrete on all campus buildings; rain streaks and dust where they really collect; windows set into the wall with frames and grilles; dark rooms behind the glass, some lit in the evening.
+- **Done when:** a brick is brick-sized beside a person, and windows have depth when you walk past.
+
+### 4. Building details (54, 57, part of 53)
+- **Do:** detail added only near the player: balcony railings, sunshades, downpipes, AC units, window coolers, roof water tanks, tube lights, notice boards, doors.
+- **Ours:** clothes drying on hall balconies, chairs outside rooms, slippers by doors.
+- **Done when:** a hall looks lived in, and the skyline is no longer a flat line.
+
+### 5. Trees and plants (5, 25, 26, 28)
+- **Do:** better crowns and bark; light glowing through leaves; bushes and weeds along walls and fences; softer change from near to far trees.
+- **Ours:** the kinds seen on a north Indian campus (neem, ashoka, gulmohar, amaltas, peepal), to be checked against photos.
+- **From the photos (04):** crowns meet over the road. Ours stand apart and many are narrow cones. Pale yellow and bright red trees near Hall 1 look wrong in winter, and leaves near the camera turn into visible dots.
+- **Speed:** near trees and grass are our most expensive part, so this task must not cost more than today.
+- **Done when:** you can name the tree, and sky shows through its crown.
+
+### 6. People (37, 61, 62, 64)
+- **Do:** better body shape, cloth folds, hair and simple faces; a walk with weight and no sliding feet; your own character in most detail, the crowd in less.
+- **Ours:** Indian student clothes (hoodies, kurtas, jeans, slippers), winter shawls and caps, umbrellas in rain, earphones, phones in hand.
+- **Done when:** from behind, at small size, it looks like a student, and no two nearby move alike.
+
+### 7. Camera and movement (84, 85, 83, 98)
+- **Do:** a camera that follows with a little softness, slightly longer lens outdoors, lean in bends, small bumps, a light sense of speed on the cycle. No motion blur.
+- **Done when:** it feels held by a person and nobody feels sick.
+
+### 8. Campus life and street details (53, 55, 59, 67, 97)
+- **Do:** signboards, benches, dustbins, bollards, drain covers, fences that are not perfect; a few moving autos, scooters and cars; birds that fly up when you come near.
+- **Ours:** peacocks on the lawns, campus dogs asleep near halls, a chai and shake counter with people around it, cycle stands with sheds.
+- **Done when:** something moves in every still view.
+
+### 9. Rain, puddles and night (9, 16, 17, 41, 73, 86)
+- **Do:** wet roads with puddles that reflect sky and lamps, rings from drops, distant lightning; at night pools of warm light, lit hall windows, and a cycle lamp.
+- **How:** a cheap reflection of sky and lamps, not full screen reflections.
+- **Done when:** a wet evening on 5th Avenue is the best screenshot in the game.
+
+### 10. Hall 1 from real photos
+- **Needs:** 15 to 20 photos: entrance, gate, both long sides, corridor, courtyard, stairs, mess, cycle stand, signboard, road outside, and close shots of brick, wall and window.
+- **Done when:** Aman's wingmates recognise it without the label.
+
+### 11. Real campus sound (92, 94, 95, 97)
+- **Needs:** phone recordings: early morning outside Hall 1, mess at dinner, 5th Avenue in the evening, a cycle ride, footsteps.
+- **Done when:** the made-up sounds that feel fake are gone.
+
+### 12. Final polish (88, 89, 90, 100)
+- **Do:** a slow moving camera behind the start screen, calm text on screen, a last colour pass, photo mode, speed check on a friend's laptop.
+
+## Left out, and why
+
+| Idea | Reason |
+|---|---|
+| The file's ready-made camera kit (`Look`, 81) | Needs a newer three.js than ours, and adds 16-step light shafts, 12-sample shading and 52-step reflections. Too heavy without a graphics card. We take the ideas and build light versions |
+| Photographed sky (11) | One photo has one fixed sun, so it would break our real time of day and seasons |
+| Its `person` and `car` models | Too detailed for about 100 people and 148 cars. We improve our own |
+| Real mirrors, real glass (44, 48) | High cost, little of it on campus |
+| Strong blur and depth of field (82, 83) | Hides the campus and costs speed |
+| Mountains, cliffs, sea, rivers, snow, space (10, 15, 22, 29, 36, 43, 46, 50) | Kanpur has none |
+| Torch, horror, zombies, creatures, castles, fire, sparks, engines (3, 8, 13, 58, 63, 66, 77 to 79, 99) | Wrong mood |
+| One single HTML file | We already share the game by link |

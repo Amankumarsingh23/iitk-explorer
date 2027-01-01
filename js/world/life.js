@@ -1,7 +1,7 @@
 // Life: traffic, cyclists, people, car lights, birds.
 /* ================= LIFE: traffic, cyclists, people, birds ================= */
 const LIFE={on:true};
-function buildNet(list){ const polys=[]; let total=0;
+function buildNet(list){ const polys=[]; let total=0; list=hallWall.cut(list);      // js/world/hall-walls.js
   for(const r of list){ if(r.pts.length<2) continue; const cum=[0]; for(let i=1;i<r.pts.length;i++) cum.push(cum[i-1]+Math.hypot(r.pts[i][0]-r.pts[i-1][0],r.pts[i][1]-r.pts[i-1][1]));
     const len=cum[cum.length-1]; if(len<6) continue; const wt=len*(r.foot?1:r.w>=8?3.2:r.w>=6.5?1.7:1)*(Math.hypot(r.pts[0][0]-200,r.pts[0][1]-250)<900?1.6:1);
     polys.push({pts:r.pts,cum,len,wt,w:r.w,foot:!!r.foot}); total+=wt; }

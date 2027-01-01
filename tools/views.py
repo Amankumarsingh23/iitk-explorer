@@ -1,0 +1,121 @@
+"""Pictures and numbers from fixed viewpoints, to compare the game before and after a change.
+
+  python tools/views.py --out before                 all eight views at 9 AM, and three of them at sunset, in fog, in rain and at night
+  python tools/views.py --out after --only day       only the 9 AM pictures (or --only mood)
+  python tools/views.py --out x --views hall1,cars   only some views
+  python tools/views.py --out x --quick              pictures only, about 20 s; fps is not reliable here
+  python tools/views.py --out x --uncapped           no 60 fps limit: shows the real cost of a change (no pictures, sharpness held at 1)
+  python tools/views.py --out x --root ../old-copy   test another copy of the game
+
+Needs: pip install playwright pillow, and Google Chrome. Pictures go to tools/shots/<out>/ (kept out of git).
+bright: average brightness 0 to 1. white: part of the picture that is pure white. dark: part darker than 0.2. p5/p95: darkest and brightest 5 %.
+k: picture sharpness that the game chose to hold its speed (0.75 to 1). Close other heavy programs before comparing fps."""
+import argparse, functools, http.server, json, pathlib, threading, time
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+HERE = pathlib.Path(__file__).resolve().parent
+# name: where you stand (x, z), what you look at (x, z), head tilt, and on a cycle or not
+VIEWS = {
+    'start':    None,                                             # the start screen as it opens
+    'hall1':    dict(at=(-212, 441), to=(-262, 428), pitch=.06),
+    'cycling':  dict(at=(-199, 470), to=(-199, 400), pitch=-.05, ride=True),
+    'trees':    dict(at=(-36, 88), to=(-24, 62), pitch=.0),
+    'cars':     dict(at=(-178.5, 409), to=(-180.5, 380), pitch=-.10),
+    'students': dict(at=(-191.5, 387.5), to=(-188, 381), pitch=-.05, group=True),
+    'library':  dict(at=(-118, 128), to=(-80, 108), pitch=.08),
+    'l20':      dict(at=(-76, 322), to=(-47, 282), pitch=.05),
+}
+EXTRA = {                                                          # only when named with --views: close looks
+    'gate':     dict(at=(-386.2, 435.2), to=(-313, 434), pitch=-.05),
+    'court':    dict(at=(-238, 350), to=(-220, 362), pitch=-.16),
+    'boundary': dict(at=(-205.8, 436), to=(-203.6, 425), pitch=-.05),
+    'backgate': dict(at=(-197, 413), to=(-206, 408), pitch=-.03),
+    'outside':  dict(at=(-387.2, 462), to=(-385.2, 440), pitch=-.04),
+    'wall':     dict(at=(-240, 441), to=(-262, 428), pitch=-.12),
+    'gupta':    dict(at=(-196.5, 456), to=(-211, 448), pitch=-.03),
+    'aagate1':  dict(at=(64, 41), to=(54, 32), pitch=-.03),
+    'aagate2':  dict(at=(14, 328), to=(8, 314), pitch=-.03),
+    'aagate3':  dict(at=(-268, 327), to=(-276, 312), pitch=-.03),
+    'aagate4':  dict(at=(-396, 114), to=(-398, 98), pitch=-.03),
+    'aagate5':  dict(at=(8, -183), to=(-6, -180), pitch=-.03),
+    'aasouth':  dict(at=(-160, 318), to=(-120, 312), pitch=-.04),
+    'aashut':   dict(at=(66, 156), to=(54, 148), pitch=-.03),
+    'aanorth':  dict(at=(-407, -511), to=(-401, -498), pitch=-.03),
+    'h1in': dict(at=(-380, 435), to=(-340, 436), pitch=-.03),
+    'h2': dict(at=(-395, 302), to=(-405, 310), pitch=-.03),
+    'h3': dict(at=(-393, 549), to=(-404, 557), pitch=-.03),
+    'h4': dict(at=(-395, 690), to=(-386, 699), pitch=-.03),
+    'h5': dict(at=(-557, 405), to=(-568, 412), pitch=-.03),
+    'h7': dict(at=(-573, 759), to=(-584, 767), pitch=-.03),
+    'h8': dict(at=(-574, 922), to=(-584, 934), pitch=-.03),
+    'h9': dict(at=(-742, 572), to=(-753, 582), pitch=-.03),
+    'h10': dict(at=(-742, 789), to=(-752, 798), pitch=-.03),
+    'h11': dict(at=(-742, 891), to=(-750, 900), pitch=-.03),
+    'h12': dict(at=(-706, 331), to=(-715, 319), pitch=-.03),
+    'h13': dict(at=(-816, 394), to=(-826, 380), pitch=-.03),
+    'gh1': dict(at=(-163, 594), to=(-171, 606), pitch=-.03),
+    'gh6': dict(at=(-10, 976), to=(-18, 964), pitch=-.03),
+    'parked':   dict(at=(-180.5, 399), to=(-184, 392), pitch=-.22),
+}
+MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
+MOOD_VIEWS = ['hall1', 'cycling', 'cars']
+
+CLOCK = '''(()=>{ const t0=Date.UTC(2027,0,1,3,30), n=()=>t0+performance.now(), D=Date; const F=function(...a){ return a.length?new D(...a):new D(n()); };
+  F.prototype=D.prototype; F.UTC=D.UTC; F.parse=D.parse; F.now=n; window.Date=F; let s=7; Math.random=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; })();'''   # always 1 January 2027, 9 AM in Kanpur
+GO = '''v=>{ const A=__api, w=A.wk, y=A.you; document.body.classList.toggle('shots',true);
+  if(y.ride!==!!v.ride){ if(v.ride){ w.x=y.bike.x; w.z=y.bike.z; } y.sp=0; A.useBike(); }
+  w.x=v.at[0]; w.z=v.at[1]; w.yaw=Math.atan2(-(v.to[0]-w.x),-(v.to[1]-w.z)); w.pitch=v.pitch; y.h=w.yaw+Math.PI; w.vx=w.vz=0; w.keys={};
+  if(v.group) A.crowd.G.slice(0,3).forEach((g,i)=>{ g.pi=995; g.s=[6,2,10][i]; g.dir=1; g.n=[4,2,3][i]; g.kx=null; }); }'''
+FPS = '''ms=>new Promise(r=>{ let n=0,t0=0,l=0,bad=0; const f=t=>{ if(!t0) t0=t; else { n++; if(t-l>34) bad++; } l=t; if(t-t0<ms) requestAnimationFrame(f); else r([n*1000/(t-t0),bad]); }; requestAnimationFrame(f); })'''
+
+def numbers(path):
+    im = Image.open(path).convert('RGB'); n = im.width * im.height
+    h = im.convert('L').histogram()
+    small = im.resize((im.width // 2, im.height // 2), Image.NEAREST); white = sum(c for c, p in small.getcolors(1 << 24) if min(p) >= 250) / (small.width * small.height)
+    def pct(q):
+        s = 0
+        for i, v in enumerate(h):
+            s += v
+            if s >= q * n: return i / 255
+    return dict(bright=sum(i * v for i, v in enumerate(h)) / n / 255, white=white * 100, dark=sum(h[:51]) / n * 100, p5=pct(.05), p95=pct(.95))
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('--out', default='now'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--only', choices=['day', 'mood'])
+    ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); a = ap.parse_args()
+    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [v for v in a.views.split(',') if v] or list(VIEWS)
+    class H(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *q): pass
+        def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=a.root)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    flags = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--window-position=0,0'] + (['--disable-frame-rate-limit', '--disable-gpu-vsync'] if a.uncapped else [])
+    rows = []; errors = []; T = time.time()
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel='chrome', headless=False, args=flags); pg = b.new_page(viewport=dict(width=1366, height=768)); pg.add_init_script(CLOCK)
+        pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'favicon' not in (m.location or {}).get('url', '') else None); pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.goto(f'http://127.0.0.1:{srv.server_port}/?lite=0'); pg.wait_for_function('window.__ready', timeout=90000); print(f'loaded in {time.time()-T:.0f} s')
+        pg.add_style_tag(content='body.shots>*:not(#c):not(#vig){visibility:hidden!important}')
+        if a.uncapped: pg.evaluate("Object.defineProperty(__api.sharp,'t',{get:()=>0,set(){}})")      # hold the sharpness at 1, so that two runs draw the same number of pixels
+        def shot(name, settle=1500, secs=a.secs):
+            if a.quick: settle, secs = 450, .2
+            pg.wait_for_timeout(settle); fps, bad = pg.evaluate(FPS, secs * 1000); k = pg.evaluate('__api.sharp.k'); r = dict(view=name, fps=round(fps, 1), slow=bad, k=k, lite=pg.evaluate('__api.lite()'))
+            if not a.uncapped: f = out / f'{name}.png'; pg.screenshot(path=str(f)); r.update({q: round(v, 3) for q, v in numbers(f).items()})
+            rows.append(r); print('  '.join(f'{q} {v}' for q, v in r.items()), flush=True)
+        if a.only != 'mood':
+            pg.evaluate('__api.setTime(9)')
+            if 'start' in pick: shot('start', 2500)
+        pg.evaluate("document.getElementById('goPlay').click()"); pg.wait_for_timeout(300)
+        if a.only != 'mood':
+            for v in pick:
+                if (q := VIEWS.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
+        if a.only != 'day' and not a.uncapped:
+            for m, (h, w) in MOODS.items():
+                pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w])
+                for v in MOOD_VIEWS:
+                    if v in pick: pg.evaluate(GO, VIEWS[v]); shot(f'{v}-{m}', 1200, 1)
+        b.close()
+    (out / 'numbers.json').write_text(json.dumps(rows, indent=1)); day = [r for r in rows if '-' not in r['view'] and 'bright' in r]
+    if day: print(f"day average: bright {sum(r['bright'] for r in day)/len(day):.3f}  fps {sum(r['fps'] for r in day)/len(day):.1f}  k {sum(r['k'] for r in day)/len(day):.2f}")
+    print('console errors:', errors or 'none'); print(f'{time.time()-T:.0f} s, pictures in {out}')
+
+if __name__ == '__main__': main()

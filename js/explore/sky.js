@@ -1,11 +1,11 @@
 // Explorer: the sky at street level. Soft drifting clouds drawn in the sky itself, fog that thickens with distance, winter morning mist,
 // warmer low sun, and stars that don't bloom into squares. Everything follows uEx (walking), so the map view keeps its own look.
 /* ================= EXPLORER · SKY AND FOG ================= */
-const AIR={uCloud:{value:0},uVeil:{value:0},uCT:{value:0},uNight:{value:0}, mist:0, far:2600};
+const AIR={uFilm:{value:0},uCloud:{value:0},uVeil:{value:0},uCT:{value:0},uNight:{value:0}, mist:0, far:2600};
 { // --- clouds
-  Object.assign(skyMat.uniforms,AIR.uCloud&&{uCloud:AIR.uCloud,uVeil:AIR.uVeil,uCT:AIR.uCT,uNight:AIR.uNight,uExS:EX.uEx,tEx:{value:exNoise}});
+  Object.assign(skyMat.uniforms,AIR.uCloud&&{uFilm:AIR.uFilm,uCloud:AIR.uCloud,uVeil:AIR.uVeil,uCT:AIR.uCT,uNight:AIR.uNight,uExS:EX.uEx,tEx:{value:exNoise}});
   const mark='if(d.y<0.) c='; if(!skyMat.fragmentShader.includes(mark)) console.warn('explorer: sky shader changed, clouds are off');
-  skyMat.fragmentShader=`uniform float uCloud,uVeil,uCT,uNight,uExS; uniform sampler2D tEx;
+  skyMat.fragmentShader=`uniform float uFilm,uCloud,uVeil,uCT,uNight,uExS; uniform sampler2D tEx;
     float cl(vec2 p){ vec2 w=vec2(texture2D(tEx,p*.021+.3).r,texture2D(tEx,p.yx*.019+.7).r)-.5; p+=w*2.2;
       return texture2D(tEx,p*.028+vec2(uCT*.0011,0.)).r*.50+texture2D(tEx,p.yx*.063+vec2(0.,uCT*.0016)).r*.27+texture2D(tEx,p*.151-vec2(uCT*.0021,0.)).r*.15+texture2D(tEx,p.yx*.37).r*.08; }
   `+skyMat.fragmentShader.replace(mark,`if(uExS>.001&&d.y>.005&&uCloud>.001){
@@ -16,7 +16,7 @@ const AIR={uCloud:{value:0},uVeil:{value:0},uCT:{value:0},uNight:{value:0}, mist
         vec3 cc=mix(lo,hi,lit); cc+=sunCol*pow(sd,14.)*(1.-k)*.55*sunVis;                      // bright rims near the sun
         k*=smoothstep(.015,.17,d.y)*mix(.90,.97,uCloud); c=mix(c,cc,k*uExS); }
       c=mix(c,hor,uVeil*uExS*(1.-.35*smoothstep(.25,1.,h)));
-      `+mark);
+      `+mark).replace('gl_FragColor=vec4(c,1.);','c=mix(c,pow(max(c,0.),vec3(1.28))*.80,uFilm); gl_FragColor=vec4(c,1.);');   // a deeper sky, as a camera set for the ground sees it
   skyMat.needsUpdate=true;
   stars.material.color.set(0x8f99ad); stars.material.size=1.8;      // just under the night glow's threshold
 }
