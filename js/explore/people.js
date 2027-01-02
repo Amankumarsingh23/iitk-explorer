@@ -218,6 +218,7 @@ class Troop{ // many copies of one model, each with its own pose. lods: the mode
 const _ps=new THREE.Sphere(new THREE.Vector3(),1.5);
 const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z)||hallBlocks&&hallBlocks.y(x,z); if(f) return f; if(street){ const y=street.y(x,z); return y||(surfAt(x,z)&4?.1:0); } const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
 
+const crowdHooks=[];      // more life in walk mode (courts, sports, traffic, shops): each is called as hook(dt, you, on) once a frame
 const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.length)|0], NW=isCoarse?30:76, NC=isCoarse?10:28, NG=isCoarse?4:10, MAXP=NW+NC+NG*4+1, LAST=MAXP-1, R=150;
   const BK=['#1b1d22','#8c1f24','#1e3f7a','#20553a','#6d6f74','#b8641d'].map(C);
   const flatB=flatShade(bodyMat,'body'), flatC=flatShade(cycleMat,'cycle');
@@ -265,7 +266,7 @@ const crowd=(()=>{ const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.len
     castEnd(n,c){ body.show(n); cyc.show(c); park.show(0); sh.visible=false; },
     // for tools/people.py: everybody drawn in the last frame, with the look their copy points to (drawn) and the look they were born with (own)
     who(){ const o={}, B=body.at.aB.array; for(const [k,a] of this.seen||[]) o[a.row+'.'+a.gen]={drawn:wardrobe.sig(B[k*4]),own:a.sig}; return o; },
-    step(dt,you){ if(lineUp.on&&wk.on){ guards.hide(); return lineUp.step(dt); } if(!wk.on||!LIFE.on){ for(const t of [body,cyc,park]) t.show(0); sh.visible=false; guards.hide(); return; } parked(you.x,you.z); sn=0; camera.updateMatrixWorld();
+    step(dt,you){ const live=wk.on&&LIFE.on&&!lineUp.on; for(const h of crowdHooks) h(dt,you,live); if(lineUp.on&&wk.on){ guards.hide(); return lineUp.step(dt); } if(!wk.on||!LIFE.on){ for(const t of [body,cyc,park]) t.show(0); sh.visible=false; guards.hide(); return; } parked(you.x,you.z); sn=0; camera.updateMatrixWorld();
       _pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); if(first){ first=false; _fr.planes.forEach(p=>p.setComponents(0,1,0,-1e9)); for(let i=0;i<60;i++){ recycle(lead,footNet,R,40); recycle(Y,bikeNet,R+40,20); recycle(G,footNet,R,10); } }
       recycle(lead,footNet,R,2); recycle(Y,bikeNet,R+40,2); recycle(G,footNet,R,1);
       const k=busy(), nw=Math.round(NW*k), nc=Math.round(NC*k), ng=Math.round(NG*k), seen=this.seen=[]; let n=0; brolly+=(THREE.MathUtils.smoothstep(wxCur.rain,.12,.45)-brolly)*Math.min(1,dt*1.2); peopleNight.value=nightN;
