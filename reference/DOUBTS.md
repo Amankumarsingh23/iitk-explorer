@@ -64,3 +64,11 @@ Everything about the real campus that is still a guess in the game. Answer in an
 ## People
 43. **SIS guards' uniform**: colour of the shirt and trousers, cap or beret, winter jacket? Now grey-blue shirt, dark blue trousers, and a dark jacket in winter.
 44. **Guards at each gate**: how many, and do they sit or stand? Now one or two at every gate with a guard room.
+
+## Animals
+45. **Peacock train**: when do the campus peacocks lose and regrow it? Now full in summer and the rains, a third in autumn, a bit more than half in winter and almost full in February.
+46. **Dogs**: which coats are common, and do some halls have dogs that everybody knows? Now tan 42 %, black 20 %, white with brown 22 %, brindle 16 %.
+47. **Leopard**: where was it seen? Now only in the four woods of the map, in the cold and the hot season, mostly in the early morning, evening and at night.
+48. **Peafowl at night**: where do they sleep? Now in the forks of trees, or on a flat roof when no tree is near.
+49. **Numbers**: too many or too few dogs, peacocks or birds? They are one line each (`WANT`) in `js/explore/fauna-life.js`.
+50. **Dogs in corridors**: do they also lie on upper floors or inside the messes? Now only in covered corridors and verandahs on the ground.

@@ -85,7 +85,7 @@ function stepLife(dt,t){
     const R=wk.on?200:THREE.MathUtils.clamp(camDist*1.25,200,1900), Rw=wk.on?130:Math.min(R,600);
     recycle(agents.car,carNet,R,10); recycle(agents.rick,carNet,R,5); recycle(agents.bike,bikeNet,Math.min(R,900),1); recycle(agents.walk,footNet,Rw,1); }
   for(const k in lifeM) lifeM[k].visible=vis; hlPts.visible=tlPts.visible=vis&&nightK>0.01; beams.visible=hlPts.visible;
-  const showBirds=vis && nightN<0.55 && wxCur.rain<0.3; birds.visible=showBirds;
+  const showBirds=vis && !(wk.on&&fauna) && nightN<0.55 && wxCur.rain<0.3; birds.visible=showBirds;
   if(!vis) return;
   const hp=hlGeo.attributes.position.array, tp=tlGeo.attributes.position.array; let vi=0;
   const drive=(list,body,top,len)=>{ list.forEach((a,i)=>{ advance(a,a.v*dt); const s=sample(a);

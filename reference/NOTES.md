@@ -120,3 +120,11 @@ Photos of both gates of Hall 1, the long front, a corridor, the courtyard, the s
 - In the game: `js/explore/wardrobe.js` (who everybody is and what they wear), `js/explore/people.js` (body, movement), `js/explore/guards.js` (SIS guards), walk mode only. `js/explore/lineup.js` is only for development (`?people=1`).
 - Clothes follow the season, the hour and the rain at the moment somebody appears, out of sight. Plain clothes, no names or logos.
 - One or two guards at each guard room, day and night, never on the path. Uniform, cap and places are guesses (see `DOUBTS.md`, 43 and 44).
+
+## Animals
+- Aman (2027-01-02): dogs are everywhere, in the halls and colony, corridors, near the messes and on the roads, and are the most common. Peacocks are very common too, about 40 for every 100 dogs: near trees, most of all early in the morning, also at noon and in the evening, and they fly off when people come close. A leopard comes very rarely, only to forest-like parts far from people, in very cold or very hot weather.
+- In the game: walk mode only. About 9 dogs and 2 to 5 peafowl within about 80 m of you, 4 squirrels, 7 to 14 small birds, 1 to 3 egrets and 2 or 3 kites; about 60 % of that on phones. At night only dogs and roosting peafowl stay.
+- Leopard: only in the woods of the map, at least 90 m from every building, in winter and summer. Once a minute there is a 1 in 20 chance (less by day), then none for 30 minutes. It keeps its distance and runs off. Nothing bad can happen to the player.
+- Sizes used (usual sizes of the species, no photo of a campus animal was measured): dog 52 cm at the shoulder (44 to 58), peacock 95 cm standing with a train of about 1.3 m, peahen 82, squirrel 6 cm at the shoulder, crow 24, myna 16, pigeon 19, parakeet 17, egret 48, kite 26 cm standing, leopard 62 cm at the shoulder.
+- `python3 tools/fauna.py` makes the files in `assets/fauna/` again (it says what it needs). Open the game with `?fauna=1` to look at one animal: left and right change the animal, up and down what it does, C the coat of the dog, 1 to 4 one side only, space stops it.
+- New random choices use a row of their own, so nothing on the map moves.
