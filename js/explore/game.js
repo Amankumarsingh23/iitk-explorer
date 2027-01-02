@@ -33,7 +33,7 @@ function stepPlayer(dt,now){ const k=you.intro?{}:wk.keys; placeBike();
   let d=want; for(let t=.5;t<want+.2;t+=.2) if(solid.wall(wk.x+rx*Math.min(1,t)+dx*t,wk.z+rz*Math.min(1,t)+dz*t,.16)){ d=Math.max(.4,t-.35); break; }
   you.cam+=(d-you.cam)*(d<you.cam?Math.min(1,dt*16):Math.min(1,dt*3.2)); if(!you.third&&you.cam<.05) you.cam=0; const c=you.cam, s=Math.min(1,c), eye=(you.ride?1.72:1.64)+you.gy, bob=(1-s)*(you.ride?0:Math.cos(you.ph*2)*.02*Math.min(1,you.amp));
   const ex=you.ride?Math.sin(you.h)*.05*(1-s):0, ez=you.ride?Math.cos(you.h)*.05*(1-s):0;
-  camera.position.set(wk.x+rx*s+dx*c+ex,Math.max(you.gy+.35,eye+bob+s*.12+dy*c),wk.z+rz*s+dz*c+ez); camera.rotation.set(wk.pitch,wk.yaw,0,'YXZ'); you.show=c>.9;
+  camera.position.set(wk.x+rx*s+dx*c+ex,Math.max(you.gy+.35,eye+bob+s*.12+dy*c),wk.z+rz*s+dz*c+ez); camera.rotation.set(wk.pitch,wk.yaw,0,'YXZ'); you.show=c>.9; walkCam.step(dt,now,s);      // softness, lean and width: js/explore/camera.js
   if(you.intro){ const t=now/1000, a=Math.sin(t*.05)*.35; wk.yaw=you.iy+a; wk.pitch=.03; }
   else places.step(now); }
 

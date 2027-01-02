@@ -18,7 +18,7 @@ function watchPerf(now,gap){ if(liteLvl>=2||now<perf.t0||document.hidden||gap>10
   if(perf.n>=90||(now-perf.w0>6000&&perf.n>=8)){ if(perf.slow/perf.n>0.6) setLite(liteLvl+1); perf.n=perf.slow=0; } }
 try{ localStorage.removeItem('iitk3d.lite'); const sv=+sessionStorage.getItem('iitk3d.lite')||0; const q=new URLSearchParams(location.search).get('lite'); const lv=q!=null?(+q||0):sv; if(q==='0'){ sessionStorage.removeItem('iitk3d.lite'); perf.t0=1e12; } if(lv) setLite(Math.min(2,lv),true); }catch(e){}
 function frame(now){
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); if(faunaView){ faunaView(now); return; }      // ?fauna=1: js/explore/fauna-view.js
   if(now-lastRender<FRAME_MS && !dirty) return;
   if(lastRender) watchPerf(now,now-lastRender);
   keepSmooth(now); const dt=Math.min(0.1,(now-last)/1000); last=now; const t=now/1000; TIME.value=t;
@@ -37,7 +37,7 @@ function frame(now){
     controls.update(); if(controls.autoRotate) dirty=true;
     clampTarget();
   }
-  crowd.step(dt,you);
+  crowd.step(dt,you); faunaLife?.step(dt,now);
   if(wk.on){ const cx=camera.position.x, cz=camera.position.z; street?.step(cx,cz); tiles.step(cx,cz); lived.step(camera.position); if(nature.step(wk.x,wk.z)) shadowDirty=true;
     if(Math.hypot(cx-shAt.x,cz-shAt.z)>12) shadowDirty=true; if(shadowDirty) shAt.set(cx,0,cz); mini.step(now,wk.x,wk.z,wk.yaw); }
   else if(dirty) shadowDirty=true;
@@ -62,7 +62,7 @@ renderer.shadowMap.autoUpdate=false;
 applyAtmos();
 // draw the first picture while the loading screen is still up: this compiles every shader now, so the first real frame
 // isn't a multi-second freeze (on phones that freeze used to swallow the opening zoom-in)
-const T_=window.__t||{}; T_.draw0=performance.now(); renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); T_.draw1=performance.now();
+const T_=window.__t||{}; T_.draw0=performance.now(); renderer.compile(scene,camera); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); fauna?.warm(); T_.draw1=performance.now();
 document.getElementById('loader').classList.add('done');
 requestAnimationFrame(frame);
 // opening zoom-in: start it now (so a shared link's own fly, which comes later, always wins), then restart its clock once
@@ -70,7 +70,7 @@ requestAnimationFrame(frame);
 flyTo(HOME_T,HOME_OFF,3200); const homeFly=fly; startScreen();
 requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(fly===homeFly) fly.t0=performance.now(); }));
 T_.ready=performance.now(); window.__ready=true;
-window.__api={flora,gardens,hallWall,lived,gateWork,hallBlocks,tiles,sharp,crowd,you,places,useBike,sound,AIR,solid,nature,surfAt,shAt,EX,street,corridors,renderer,startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
+window.__api={flora,fauna,faunaLife,walkCam,gardens,hallWall,lived,gateWork,hallBlocks,tiles,sharp,crowd,you,places,useBike,sound,AIR,solid,nature,surfAt,shAt,EX,street,corridors,renderer,startGuide:(m)=>startGuide(m),guide:()=>guide&&{s:guide.s,total:guide.total,i:guide.i},set2D:(...q)=>set2D(...q),lite:()=>liteLvl,setLayer:(...a)=>setLayer(...a),NAV,CLOSED,isClosed,choose,dFrom,dTo,searchItems,runNav,nav,flyTo,camera,controls,THREE,kick,scene,sky,clouds,skyU,agents,lifeM,carNet,enterWalk,exitWalk,setCat,wk,labels,
   setTime:(h)=>{ live=false; timeAnim=null; simMs=istDay0(simMs)+h*3600000; atmosDirty=true; },
   setWeather:(w)=>{ weather=w; Object.assign(wxCur,{...WX[w],gc:C(WX[w].gc),cc:C(WX[w].cc)}); atmosDirty=true; },
   setSeason:(s)=>{ seasonMode=s; const S=SEASONS[curSeason()]; SEA.grassMul.value.set(...S.gm); SEA.leafMul.value.set(...S.lm); SEA.dry.value=S.dry; GU.uSea.value=S.green; SEA.turn.value=S.turn; SEA.bloom.value=S.bloom; SEA.turnA.value.set(S.ta); SEA.turnB.value.set(S.tb); atmosDirty=true; },

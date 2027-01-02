@@ -60,3 +60,11 @@ Everything about the real campus that is still a guess in the game. Answer in an
 40. **Kinds of trees on each road**: which roads have rain trees, neem, peepal, ashoka or safeda? Now mixed along all main roads.
 41. **Bougainvillea**: does it grow on the hall boundary walls? Now five plants a hall, none at Hall 14.
 42. **Flowers**: which ones grow in the halls in each season? Now marigold, petunia, dahlia, chrysanthemum, salvia and calendula in winter, few in summer, canna and hibiscus in the rains.
+
+## Animals
+43. **Peacock train**: when do the campus peacocks lose and regrow it? Now full in summer and the rains, a third in autumn, a bit more than half in winter and almost full in February.
+44. **Dogs**: which coats are common, and do some halls have dogs that everybody knows? Now tan 42 %, black 20 %, white with brown 22 %, brindle 16 %.
+45. **Leopard**: where was it seen? Now only in the four woods of the map, in the cold and the hot season, mostly in the early morning, evening and at night.
+46. **Peafowl at night**: where do they sleep? Now in the forks of trees, or on a flat roof when no tree is near.
+47. **Numbers**: too many or too few dogs, peacocks or birds? They are one line each (`WANT`) in `js/explore/fauna-life.js`.
+48. **Dogs in corridors**: do they also lie on upper floors or inside the messes? Now only in covered corridors and verandahs on the ground.

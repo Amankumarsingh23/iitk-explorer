@@ -6,6 +6,7 @@
   python tools/views.py --out x --views ground       close looks at road edge, footpath, lawn, junction... (main,ground: all of them)
   python tools/views.py --out x --views walls        hall fronts, library glass, L20, boundary wall (main,walls: both)
   python tools/views.py --out x --views garden       avenue canopy, mango, safeda, hall gardens (main,garden: both)
+  python tools/views.py --out x --views animals      dogs, peacock, display, squirrel, birds, kites, leopard. Every animal by itself: open the game with ?fauna=1
   python tools/views.py --out x --season monsoon     another season (winter, summer, monsoon, autumn)
   python tools/views.py --out x --quick              pictures only, about 20 s; fps is not reliable here
   python tools/views.py --out x --uncapped           no 60 fps limit: shows the real cost of a change (no pictures, sharpness held at 1)
@@ -103,6 +104,17 @@ TREES = {                                                          # trees and h
     'garden2':  dict(at=(-404, 312), to=(-414, 324), pitch=-.12),               # front garden of Hall 2
     'garden5':  dict(at=(-584, 407.5), to=(-587, 395), pitch=-.12),               # front garden of Hall 5
 }
+ANIMALS = {                                                        # animals, held still or in one movement: --views animals
+    'dogsleep': dict(at=(-388.9, 427.6), to=(-387.5, 425.2), pitch=-.5, pin="[['dog',-387.6,425.6,{act:'side',pose:'side',h:1.2}],['dog',-387.3,428.2,{act:'curl',pose:'curl',h:.2,coat:2}]]"),
+    'dogtrot':  dict(at=(-328.6, 481), to=(-326.4, 478.9), pitch=-.36, pin="[['dog',-326.4,478.9,{v:2.4,h:-2.4,coat:3,loop:1}]]"),
+    'peacock':  dict(at=(-328, 480.9), to=(-325, 478.5), pitch=-.30, pin="[['peacock',-325.5,478.6,{h:.6,pose:'scan',trainK:1}],['peahen',-323.5,480.2,{h:2.2,pose:'peck'}]]"),
+    'display':  dict(at=(-330, 482), to=(-325, 478.5), pitch=-.06, season='monsoon', pin="[['peacock',-325.5,478.6,{h:-.95,pose:'display',display:true,trainK:1,shiver:1}],['peahen',-323.9,481,{h:-2,pose:'alert'}]]"),
+    'squirrel': dict(at=(-386.1, 444.5), to=(-387.41, 445.58), pitch=-.16, pin="[['squirrel',-387.41,445.58,{trunk:1.35,h:0,pose:'flat',u:-.75}],['squirrel',-387.41,445.58,{trunk:1.25,h:3.14,u:-.25}]]"),
+    'flyup':    dict(at=(-330, 482), to=(-326, 478.5), pitch=.02, pin="[['crow',-327.4,479.2,{h:1.6,till:.75,fly:[-318,6,473]}],['crow',-326.4,480.4,{h:1.5,till:.3,fly:[-318,6,478]}],['crow',-325.2,478.2,{h:1.9,till:1.1,fly:[-312,7,474]}],['myna',-325.8,479.6,{h:2.2,till:.5,fly:[-318,7,470]}],['pigeon',-325.0,479.2,{h:2,till:.65,fly:[-316,7,472]}]]"),
+    'kites':    dict(at=(-330, 482), to=(-310, 470), pitch=.56, pin="[['kite',-318,475,{y:0,air:1,orb:{r:3,w:.3,a:1,y:10,dx:0,dz:0}}],['kite',-299,463,{y:0,air:1,orb:{r:5,w:-.3,a:3,y:27,dx:0,dz:0}}],['kite',-280,458,{y:0,air:1,orb:{r:8,w:.3,a:5,y:40,dx:0,dz:0}}]]"),
+    'leopard':  dict(at=(110, -950), to=(119, -955), pitch=-.03, pin="[['leopard',118,-955,{h:-2.2,pose:'stand'}]]"),
+}
+PIN = '''v=>{ const A=__api; if(!A.faunaLife) return; if(v.season) A.setSeason(v.season); A.you.third=!v.pin; A.faunaLife.pin(v.pin?eval(v.pin):null); }'''
 MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
 MOOD_VIEWS = ['hall1', 'cycling', 'cars', 'corridor', 'canopy', 'garden1']
 
@@ -131,7 +143,7 @@ def numbers(path):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='now'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--only', choices=['day', 'mood'])
     ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); ap.add_argument('--season', default=''); a = ap.parse_args()
-    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else TREES if v == 'garden' else VIEWS if v == 'main' else [v])] or list(VIEWS)
+    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else TREES if v == 'garden' else ANIMALS if v == 'animals' else VIEWS if v == 'main' else [v])] or list(VIEWS)
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
         def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
@@ -158,6 +170,7 @@ def main():
         pg.evaluate("document.getElementById('goPlay').click()"); pg.wait_for_timeout(300)
         if a.only != 'mood':
             for v in pick:
+                if v in ANIMALS: pg.evaluate(GO, ANIMALS[v]); pg.wait_for_timeout(1200); pg.evaluate(PIN, ANIMALS[v]); shot(v, int(ANIMALS[v].get('wait', 1.2) * 1000)); pg.evaluate(PIN, {}); continue
                 if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or TREES.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
         if a.only != 'day' and not a.uncapped:
             for m, (h, w) in MOODS.items():
