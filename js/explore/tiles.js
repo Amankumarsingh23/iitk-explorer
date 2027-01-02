@@ -8,8 +8,8 @@ const tiles=(()=>{ const SIZE=160, whole=[], own=[], limited=[];      // whole: 
   const like=(m,o)=>Object.assign(m,{castShadow:o.castShadow,receiveShadow:o.receiveShadow,renderOrder:o.renderOrder,name:o.name});
   // sort the triangles by square, then give each square its own piece of the same buffers
   function split(o,far=1e6,skip=[]){ const g=o.geometry, P=g.attributes.position.array, n=P.length/9, bins=new Map(), gone=new Uint8Array(n); if(hallBlocks) for(const [a,b] of skip) gone.fill(1,a,b);      // skip: triangles that only the map view shows
-    for(let i=0,q=0;i<n;i++,q+=9){ const k=gone[i]?-1:keyOf((P[q]+P[q+3]+P[q+6])/3,(P[q+2]+P[q+5]+P[q+8])/3); let b=bins.get(k); if(!b) bins.set(k,b=[]); b.push(i); }
-    const hid=bins.get(-1); bins.delete(-1); const parts=[...bins.values(),...(hid?[hid]:[])], src={}; for(const k in g.attributes) src[k]=g.attributes[k];
+    for(let i=0,q=0;i<n;i++,q+=9){ const k=gone[i]?'hid':keyOf((P[q]+P[q+3]+P[q+6])/3,(P[q+2]+P[q+5]+P[q+8])/3); let b=bins.get(k); if(!b) bins.set(k,b=[]); b.push(i); }
+    const hid=bins.get('hid'); bins.delete('hid'); const parts=[...bins.values(),...(hid?[hid]:[])], src={}; for(const k in g.attributes) src[k]=g.attributes[k];
     for(const k in src){ const a=src[k], s=a.itemSize*3, from=a.array, to=new from.constructor(from.length); let w=0; for(const b of parts) for(const i of b){ const r=i*s; for(let q=0;q<s;q++) to[w++]=from[r+q]; } g.setAttribute(k,new THREE.BufferAttribute(to,a.itemSize,a.normalized)); }
     const A=g.attributes.position.array, box3=new THREE.Box3(), v=new THREE.Vector3(); let at=0;
     for(const b of parts){ if(b===hid) break; const t=new THREE.BufferGeometry(), c=b.length*3; for(const k in g.attributes) t.setAttribute(k,g.attributes[k]); t.setDrawRange(at,c);
