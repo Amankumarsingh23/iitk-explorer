@@ -1,9 +1,9 @@
 // Hostels: hall facades and name boards, Hall 12/13 entrances, hall corridors and cycle stands, night lights on the halls, Visitor Hostel.
 // ---- Hall 1: red brick with white balconies;  Hall 3: white frame with light-blue tile panels;  Hall 10 / 11: light beige with a slim roof pergola
 for(const o of decos){ if(o.st!==STY.hall1&&o.st!==STY.hall3&&o.st!==STY.hall10) continue; const es=edges(o.outer), fl=Math.max(1,Math.round((o.H-0.7)/3.3)), skip0=dg.p.length/9;
-  if(o.st===STY.hall1){ for(const e of es.filter(q=>q.L>14)) { const n=Math.max(1,Math.round(e.L/7.2)); for(let f=1;f<fl;f++) for(let k=0;k<n;k++) bx(e,(k+0.5)*e.L/n,0.65,2.6,1.3,f*3.3-0.15,1.15,C('#f1eee8')); } if(o.blk) walkSkip.dg.push([skip0,dg.p.length/9]); }
+  if(o.st===STY.hall1){ for(const e of es.filter(q=>q.L>14)) { const n=Math.max(1,Math.round(e.L/7.2)); for(let f=1;f<fl;f++) for(let k=0;k<n;k++) bx(e,(k+0.5)*e.L/n,0.65,2.6,1.3,f*3.3-0.15,1.15,C('#f1eee8')); } }
   else if(o.st===STY.hall3){ const bl=C('#b6cad9'); for(const e of es) if(e.L>4){ const n=Math.max(1,Math.round(e.L/4.2)); for(let f=0;f<fl;f++) for(let k=0;k<n;k++){ const t=(k+0.5)*e.L/n, hw=e.L/n/2-0.35; cl(e,t-hw,t+hw,f*3.3+0.25,f*3.3+1.05,bl,0.08); } } }
-  else { const lt=C('#ece2cf'); for(const e of es.filter(q=>q.L>16).sort((p,q)=>q.L-p.L).slice(0,2)){ const n=Math.max(2,Math.round(e.L/9.2)); for(let k=0;k<=n;k++) bx(e,e.L*k/n,0.3,0.35,0.35,o.H-0.7,2.0,lt); band(e,o.H+1.1,0.22,0.3,0.35,lt); band(e,o.H+1.1,0.22,1.4,0.22,lt); } } }
+  else { const lt=C('#ece2cf'); for(const e of es.filter(q=>q.L>16).sort((p,q)=>q.L-p.L).slice(0,2)){ const n=Math.max(2,Math.round(e.L/9.2)); for(let k=0;k<=n;k++) bx(e,e.L*k/n,0.3,0.35,0.35,o.H-0.7,2.0,lt); band(e,o.H+1.1,0.22,0.3,0.35,lt); band(e,o.H+1.1,0.22,1.4,0.22,lt); } } if(o.blk) walkSkip.dg.push([skip0,dg.p.length/9]); }
 
 { const h3=BN(/^Hall 3 Block 1$/); if(h3){ const cv=txt(['छात्रावास III             HOSTEL III'],null,'#22303c','bold 62px sans-serif',1024,100); for(const e of edges(h3.outer).sort((p,q)=>q.L-p.L).slice(0,2)) signOn(e,e.L*0.32,3.95,15,1.4,cv,0.56); } }
 
@@ -29,9 +29,12 @@ hallEntrance(/^Hall 13 Canteen$/,/^Hall 13 Block A$/,'XIII'); hallEntrance(/^Hal
 for(const [x0,x1,z0,z1,lv,kind,g0,g1] of (window.__h13cor||[])){ const cr=C('#efc9a4'), sl=C('#aaa69e'), mx=(x0+x1)/2, mz=(z0+z1)/2, w=x1-x0, d=z1-z0;
   if(kind==='r'){ // plain covered corridor: solid flat concrete roof like the blocks, pillars, paved floor
     const SS=STY[g0]||STY.hallB, wc=C(SS.wall), H=g1||3.4, pc=wc, rf=C('#aaa69e').lerp(wc,0.12), fa=wc.clone().multiplyScalar(0.8), ex=w>d, L=ex?w:d, Wd=ex?d:w, n=Math.max(1,Math.round(L/3.6));
-    box(dg,mx,mz,w,d,0,0.12,0,C('#b9b3a8')); box(dg,mx,mz,w+0.3,d+0.3,H,0.3,0,rf);
-    if(ex){ for(const z of [z0,z1]) box(dg,mx,z,w+0.3,0.18,H-0.25,0.55,0,fa); } else { for(const x of [x0,x1]) box(dg,x,mz,0.18,d+0.3,H-0.25,0.55,0,fa); }
-    for(let i=0;i<=n;i++){ const a=-L/2+0.25+(L-0.5)*i/n; for(const s of [-1,1]){ const o=s*(Wd/2-0.25), p=ex?[mx+a,mz+o]:[mx+o,mz+a], t0=dg.p.length/9; box(dg,...p,0.35,0.35,0,H,0,pc); corPosts.push([...p,t0,dg.p.length/9]); } }
+    const over=(x,z)=>[[0,0],[.3,.3],[-.3,.3],[.3,-.3],[-.3,-.3]].some(o=>bInfo.some(b=>b.skin===3&&pip(x+o[0],z+o[1],b.outer))), parts=[];      // where the map's line runs through a mess, the walker sees the room without it (js/explore/mess.js)
+    for(let k=0,a0=0,was=null;k<=n;k++){ const a=-L/2+L*(k+.5)/n, v=k<n?over(ex?mx+a:mx-Wd/2,ex?mz-Wd/2:mz+a)||over(ex?mx+a:mx+Wd/2,ex?mz+Wd/2:mz+a)||over(ex?mx+a:mx,ex?mz:mz+a):null; if(k&&v!==was){ parts.push([a0,k/n,was]); a0=k/n; } was=v; }
+    const long=(o,w_,y,h,c)=>{ const Lo=y?L+.3:L; for(const [p,q,v] of parts){ const t0=dg.p.length/9, m=-Lo/2+Lo*(p+q)/2; box(dg,ex?mx+m:mx+o,ex?mz+o:mz+m,ex?Lo*(q-p):w_,ex?w_:Lo*(q-p),y,h,0,c); if(v) walkSkip.dg.push([t0,dg.p.length/9]); } };
+    long(0,Wd,0,0.12,C('#b9b3a8')); long(0,Wd+.3,H,0.3,rf);
+    for(const s of [-1,1]) long(s*Wd/2,.18,H-.25,.55,fa);
+    for(let i=0;i<=n;i++){ const a=-L/2+0.25+(L-0.5)*i/n; for(const s of [-1,1]){ const o=s*(Wd/2-0.25), p=ex?[mx+a,mz+o]:[mx+o,mz+a], t0=dg.p.length/9; box(dg,...p,0.35,0.35,0,H,0,pc); corPosts.push([...p,t0,dg.p.length/9]); if(over(...p)) walkSkip.dg.push([t0,dg.p.length/9]); } }
     for(let a=-L/2+2;a<L/2-1;a+=4.5) ex?box(glowS,mx+a,mz,0.9,0.18,H-0.06,0.05,0,C('#fff1d6')):box(glowS,mx,mz+a,0.18,0.9,H-0.06,0.05,0,C('#fff1d6'));
     box(glowF,mx,mz,w-0.6,d-0.6,0.13,0.01,0,C('#b9b3a8'));
     for(let a=-L/2+2;a<L/2;a+=3) markOcc(ex?mx+a:mx,ex?mz:mz+a,Math.max(2.5,Wd/2+1)); continue; }

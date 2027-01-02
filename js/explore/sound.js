@@ -25,6 +25,14 @@ const sound=(()=>{ let A=null, out, bus={}, noise, muted=false, birdT=0, feet=0,
     // the animals of js/explore/fauna-life.js
     peacock(d,t){ const f=A.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1500; f.Q.value=.8; f.connect(d); for(let i=0,n=r(2,5)|0;i<n;i++){ const b=r(560,640); for(const k of [1,2,3.02]) { note(f,t,.20,b*k,b*1.62*k,.75/k,'sawtooth',14,40); note(f,t+.17,.46,b*1.66*k,b*.98*k,.95/k,'sawtooth',18,34); } t+=r(.85,1.15); } return t; },
     parakeet(d,t){ for(let i=0,n=r(2,4)|0;i<n;i++) t=note(d,t,r(.08,.13),r(3000,3500),r(2500,2900),.42,'sawtooth',r(220,420),r(90,130))+r(.05,.12); return t; },
+    babbler(d,t){ for(let i=0,n=r(8,20)|0;i<n;i++) t=note(d,t,r(.05,.09),r(2100,2700),r(1500,1900),.34,'sawtooth',r(120,260),r(50,80))+r(.03,.10); return t; },
+    lapwing(d,t){ for(let k=0,n=r(1,3)|0;k<n;k++){ for(const [a,b,l] of [[1750,2250,.10],[2000,2300,.07],[2250,2000,.07],[2050,2750,.17]]) t=note(d,t,l,a,b,.55,'triangle',30,60)+.05; t+=r(.25,.5); } return t; },
+    kingfisher(d,t){ const b=r(3000,3400); for(let i=0,n=r(9,16)|0;i<n;i++) t=note(d,t,.055,b*(1-i*.012),b*.72,.5,'triangle',180,70)+.035; return t; },
+    meow(d,t){ const f=A.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.6; f.frequency.setValueAtTime(900,t); f.frequency.linearRampToValueAtTime(1900,t+.22); f.frequency.linearRampToValueAtTime(900,t+.6); f.connect(d); const b=r(520,680); note(f,t,.20,b*.86,b*1.25,1.1,'sawtooth',6,22); return note(f,t+.18,.42,b*1.25,b*.82,1.1,'sawtooth',6,18); },
+    hiss(d,t){ air(d,t,.7,4300,.7,.9); return t+.8; },
+    monkey(d,t){ const f=A.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1700; f.Q.value=.9; f.connect(d); for(let i=0,n=r(3,8)|0;i<n;i++) t=note(f,t,r(.07,.16),r(700,1100),r(480,1500),1.0,'sawtooth',r(60,160),r(40,70))+r(.04,.16); return t; },
+    frog(d,t){ for(let i=0,n=r(3,8)|0;i<n;i++) t=note(d,t,.13,r(330,360),r(250,290),.7,'sawtooth',70,48)+r(.14,.3); return t; },
+    owl(d,t){ for(let i=0,n=r(4,9)|0;i<n;i++) t=note(d,t,r(.10,.16),r(1100,1700),r(1500,2400),.4,'triangle',r(100,260),45)+r(.05,.2); return t; },
     squirrel(d,t){ for(let i=0,n=r(5,14)|0;i<n;i++) t=note(d,t,.035,r(5200,5900),r(3900,4300),.55)+r(.10,.15); return t; },
     ...Object.fromEntries(['bark','yip','growl','snarl','yelp','howl','whine'].map(k=>[k,(d,t,pitch=1)=>dog(k,d,t,pitch)])),
     wings(d,t){ for(let i=0;i<7;i++){ air(d,t,.05,r(900,1500),.8,.75*(1-i*.11)); t+=.085; } return t; },
@@ -50,14 +58,16 @@ const sound=(()=>{ let A=null, out, bus={}, noise, muted=false, birdT=0, feet=0,
   const pick=w=>{ let t=Object.values(w).reduce((a,b)=>a+b,0)*Math.random(); for(const k in w) if((t-=w[k])<=0) return k; };
   // the calls come from a bird you can see, if there is one (js/explore/fauna-life.js)
   function birds(now){ if(now<birdT) return; const e=sunAlt, dawn=S(e,-7,0)*(1-S(e,12,30)), day=S(e,-4,4), se=curSeason(), q=(1-wxCur.rain*.95)*(1-S(wxCur.haze,.6,.95)*.45); const act=Math.max(dawn,day*.45)*q; if(act<.03){ birdT=now+2500; return; }
-    const kind=pick({sparrow:3,bulbul:3,dove:2,myna:2.5,crow:dawn>.3?2:1,koel:se==='summer'||se==='monsoon'?2:0}), at=faunaLife?.singer(kind); sing(kind,at); birdT=now+r(900,4200)/Math.max(.2,act); }
+    const kind=pick({sparrow:3,bulbul:3,babbler:1.2,dove:2,myna:2.5,crow:dawn>.3?2:1,koel:se==='summer'||se==='monsoon'?2:0}), at=faunaLife?.singer(kind); sing(kind,at); birdT=now+r(900,4200)/Math.max(.2,act); }
   function footstep(run,hard){ if(!A||muted) return; const t=A.currentTime, v=(run?.85:.55)*r(.8,1.15), side=(feet++&1)?.16:-.16, p=A.createStereoPanner(); p.pan.value=side; p.connect(out); setTimeout(()=>p.disconnect(),600);
     const hit=(type,f,q,len,g0,del=0)=>{ const s=A.createBufferSource(), b=A.createBiquadFilter(), g=A.createGain(); s.buffer=noise; b.type=type; b.frequency.value=f*r(.88,1.12); b.Q.value=q; g.gain.setValueAtTime(0,t+del); g.gain.linearRampToValueAtTime(g0*v,t+del+.006); g.gain.exponentialRampToValueAtTime(.0005,t+del+len); s.connect(b).connect(g).connect(p); s.start(t+del,r(0,4)); s.stop(t+del+len+.02); };
     if(hard){ hit('lowpass',230,.8,.10,2.4); hit('bandpass',1500,.9,.05,.55); hit('bandpass',2600,.6,.08,.20,.05); }
     else { hit('lowpass',170,.7,.11,1.7); hit('bandpass',2300,.5,.15,.30,.01); hit('bandpass',4200,.6,.12,.20,.05); } }
   const ping=(f,v,len,del=0)=>{ const t=A.currentTime+del, o=A.createOscillator(), g=A.createGain(); o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.004); g.gain.exponentialRampToValueAtTime(.0004,t+len); o.connect(g).connect(out); o.start(t); o.stop(t+len+.02); };
   const puff=(f,q,v,len)=>{ const t=A.currentTime, s=A.createBufferSource(), b=A.createBiquadFilter(), g=A.createGain(); s.buffer=noise; b.type='bandpass'; b.frequency.value=f; b.Q.value=q; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0004,t+len); s.connect(b).connect(g).connect(out); s.start(t,r(0,4)); s.stop(t+len+.02); };
-  const api={ footstep, rush:0, at(kind,x,y,z,v=1,pitch){ if(A&&!muted&&A.state==='running') sing(kind,[x,y,z],v,pitch); },
+  // a full mess: the murmur of many voices, and now and then a plate or a spoon
+  let crowdG=null, clinkT=0; function hall(k){ if(!A||muted||A.state!=='running') return; if(!crowdG){ if(!k) return; crowdG=A.createGain(); crowdG.gain.value=0; crowdG.connect(out); for(const [f,q,v] of [[420,1.1,.55],[760,1.5,.34],[1500,1.8,.13]]){ const s=A.createBufferSource(), b=A.createBiquadFilter(), g=A.createGain(), l=A.createOscillator(), m=A.createGain(); s.buffer=noise; s.loop=true; b.type='bandpass'; b.frequency.value=f; b.Q.value=q; g.gain.value=v; l.frequency.value=2.7+f/500; m.gain.value=v*.35; l.connect(m).connect(g.gain); s.connect(b).connect(g).connect(crowdG); s.start(0,r(0,4)); l.start(); } } const now=A.currentTime; if(now-(hall.t||0)>.25){ hall.t=now; crowdG.gain.setTargetAtTime(k*.34,now,.5); } if(k>.1&&now>clinkT){ clinkT=now+r(.15,1.3)/k; const v=r(.006,.028); ping(r(2600,5200),v,r(.10,.35)); if(r(0,1)<.4) ping(r(3000,6000),v*.6,.2,r(.03,.09)); } }
+  const api={ footstep:(run,hard)=>{ if(smallLife.flood.at(wk.x,wk.z)&&A&&!muted){ puff(620,.7,.30,.20); puff(1900,.8,.16,.28); } footstep(run,hard); }, hall, rush:0, at(kind,x,y,z,v=1,pitch){ if(A&&!muted&&A.state==='running') sing(kind,[x,y,z],v,pitch); },
     bell(){ if(!api.on) return; for(let i=0;i<7;i++){ ping(2380,.10*(1-i*.08),.5,i*.055); ping(3890,.05,.35,i*.055); } },      // tring-tring
     tick(v=.1){ if(api.on) puff(3200,3,v*1.6,.018); }, bump(){ if(api.on) puff(160,1,1.3,.16); },
     chime(){ if(!api.on) return; [523,659,784,1047].forEach((f,i)=>ping(f,.10,1.1,i*.11)); }, get on(){ return !!A&&!muted; },

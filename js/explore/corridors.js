@@ -18,7 +18,7 @@ const corridors=await (async()=>{ const L=(window.__h13cor||[]).filter(c=>c[5]==
       if(i%2===0){ const b=.25+sp*(i+.5); block(0,b,.11,Math.min(1.3,sp*.5),H-.115,.045,4); block(0,b,.04,Math.min(1.2,sp*.46),H-.155,.04,3); } }
     for(const s of [-1,1]) face([[s*(W+.012),0,0],[s*(W+.012),y0,0],[s*(W+.012),y0,len],[s*(W+.012),0,len]],[s,0,0],2); for(const b of [-.012,len+.012]) face([[-W,0,b],[-W,y0,b],[W,y0,b],[W,0,b]],[0,0,b<0?-1:1],2);
     block(W*.45,len/2,.022,len-.1,H-.092,.022,4);                                                          // conduit
-    for(let i=0;i<=n;i++){ const b=.25+sp*i; block(0,b,2*W-.1,.22,H-.30,.235,1); for(const s of [-1,1]) if(!hallBlocks?.inside(...at(s*(W-.25),b),.75)&&!gateWork.open(...at(s*(W-.25),b))) block(s*(W-.25),b,.43,.43,y0,.13,2,true); } });
+    for(let i=0;i<=n;i++){ const b=.25+sp*i; block(0,b,2*W-.1,.22,H-.30,.235,1); for(const s of [-1,1]) if(!hallBlocks?.inside(...at(s*(W-.25),b),.75)&&!gateWork.open(...at(s*(W-.25),b))&&!mess.open(...at(s*(W-.25),b))) block(s*(W-.25),b,.43,.43,y0,.13,2,true); } });
   const g=new THREE.BufferGeometry(); for(const [k,a,s] of [['position',P,3],['normal',N,3],['aQ',Q,4],['aO',O,4],['aK',K,1]]) g.setAttribute(k,new THREE.Float32BufferAttribute(a,s));
   const mat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6});
   mat.onBeforeCompile=sh=>{ sh.uniforms.tTile={value:tile}; sh.uniforms.uDim=CATU.uDim; sh.vertexShader='attribute vec4 aQ,aO; attribute float aK; varying vec4 vQ,vO; varying float vK;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vQ=aQ; vO=aO; vK=aK;');

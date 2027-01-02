@@ -109,6 +109,6 @@ function dogPack(E){ const {A,KIND,f,chance,pick,free,rest,restful,way,roam,halt
   function mind(a,Z_,d){ z=Z_; const dt=Math.min(1,(now-(a.mAt||now))/1000); a.mAt=now; if(a.pup){ if(!a.scene) pup(a,d); return true; } feel(a,d,dt); passing(a,d); if(a.scene){ a.resting=false; return true; } if(a.runs) return true;
     const guard=mother(a,d); if(upset(a,d)) return true; if(a.hot&&!guard) turnTo(a,null); return guard; }
   const setup=a=>{ a.bold=clamp(Math.pow(f(0,1),.9),.05,1); a.heat=0; a.tired=0; a.used=0; };
-  const pack={ barks:0, log:{}, steer, mind, frame, setup, family, den,
+  const pack={ after:(c,b)=>{ if(scene||b.pups||b.runs) return null; b.meal=null; return startChase(c,[b],{T:f(4,7),far:22}); }, barks:0, log:{}, steer, mind, frame, setup, family, den,
     force(k){ if(scene) finish(); return k==='quarrel'?startQuarrel():k==='play'?startPlay():k==='howl'?startHowl():k==='song'?song():k==='chase'?startChase(you,pursuers(you,40)):k==='litter'?(()=>{ for(let i=0;i<60;i++){ const h=wk.yaw+Math.PI+f(-1,1), d=f(4,9), x=you.x+Math.sin(h)*d, q=you.z+Math.cos(h)*d; if(rest(x,q,.8,false)&&!road(x,q)) return litter(x,q,4); } })():null; },
     get scene(){ return scene; }, reset(){ scene=null; far=[]; } }; return pack; }

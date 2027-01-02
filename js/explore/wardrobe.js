@@ -3,7 +3,7 @@
 // The body and the face come from the person's number alone and never change. The clothes also depend on the season, the hour, the rain and the place
 // at the moment the person appears, and then stay as they are. No looks are linked to a hall, a branch or a job. Clothes are plain: no names, no logos.
 /* ================= EXPLORER · WHO IS WHO ================= */
-const wardrobe=(()=>{ const ROWS=256, COLS=16, data=new Float32Array(ROWS*COLS*4), tex=new THREE.DataTexture(data,COLS,ROWS,THREE.RGBAFormat,THREE.FloatType); tex.magFilter=tex.minFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
+const wardrobe=(()=>{ const ROWS=384, COLS=16, data=new Float32Array(ROWS*COLS*4), tex=new THREE.DataTexture(data,COLS,ROWS,THREE.RGBAFormat,THREE.FloatType); tex.magFilter=tex.minFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
   const hex=a=>a.map(C), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   /* ---- colours: everyday, a little faded ---- */
   const SKIN=hex(['#dcae88','#c4916a','#a9744f','#8d5a3b','#744631','#5c3726']);      // light to deep, mixed in between
