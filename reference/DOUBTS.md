@@ -60,3 +60,7 @@ Everything about the real campus that is still a guess in the game. Answer in an
 40. **Kinds of trees on each road**: which roads have rain trees, neem, peepal, ashoka or safeda? Now mixed along all main roads.
 41. **Bougainvillea**: does it grow on the hall boundary walls? Now five plants a hall, none at Hall 14.
 42. **Flowers**: which ones grow in the halls in each season? Now marigold, petunia, dahlia, chrysanthemum, salvia and calendula in winter, few in summer, canna and hibiscus in the rains.
+
+## People
+43. **SIS guards' uniform**: colour of the shirt and trousers, cap or beret, winter jacket? Now grey-blue shirt, dark blue trousers, and a dark jacket in winter.
+44. **Guards at each gate**: how many, and do they sit or stand? Now one or two at every gate with a guard room.

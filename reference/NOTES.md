@@ -115,3 +115,8 @@ Photos of both gates of Hall 1, the long front, a corridor, the courtyard, the s
 - Flat roofs: round black or white tanks on low stands, pipes, a few antennas, railings only on the boxes of the map. The box tanks of the map are hidden while walking. Solar panels stay.
 - Dustbins: Aman wants them in every corridor corner of each hall, and along the roads at corners or every 200 m, so that the campus looks clean. In the game: one at each end of every hall corridor, on every floor that can be seen; halls whose corridors are inside have them at the ends of the blocks. Beside the roads a green and a blue one in a steel frame, never more than about 200 m apart.
 - Only what was seen or told above is known. Places, numbers and colours are guesses (see `DOUBTS.md`, 30 to 37).
+
+## People and guards
+- In the game: `js/explore/wardrobe.js` (who everybody is and what they wear), `js/explore/people.js` (body, movement), `js/explore/guards.js` (SIS guards), walk mode only. `js/explore/lineup.js` is only for development (`?people=1`).
+- Clothes follow the season, the hour and the rain at the moment somebody appears, out of sight. Plain clothes, no names or logos.
+- One or two guards at each guard room, day and night, never on the path. Uniform, cap and places are guesses (see `DOUBTS.md`, 43 and 44).
