@@ -68,7 +68,8 @@ const bodyOf=lod=>{ const o=kit3.make(), A=kit3.add, loft=kit3.loft, d=(a,b,c)=>
     T(7,3); A(o,new THREE.BoxGeometry(.16,.215,.03),0,6,.05,1.19,.13,-.12); }
   // held in the right hand and hanging down along the forearm: cricket bat, racket, hockey stick
   T(7,5); kit3.tube(o,[-.178,.88,.012],[-.178,.60,.012],.016,.017,8,9,far?4:6); A(o,new THREE.BoxGeometry(.105,.56,far?.035:.04),8,10,-.178,.325,.012); if(near) A(o,new THREE.BoxGeometry(.08,.5,.02),8,10,-.178,.33,-.012);
-  if(!far){ T(7,6); kit3.tube(o,[-.178,.88,.012],[-.178,.62,.012],.014,.012,8,9,5); { const g=new THREE.TorusGeometry(.115,.008,4,near?14:8); A(o,g,8,9,-.178,.47,.012,0,0,[.8,1.25,1]); A(o,new THREE.BoxGeometry(.17,.27,.002),8,10,-.178,.47,.012); }
+  if(!far){ T(7,8); A(o,new THREE.CylinderGeometry(.027,.022,.085,near?8:5),8,10,-.176,.79,.045);      // a glass of chai in the right hand
+    T(7,6); kit3.tube(o,[-.178,.88,.012],[-.178,.62,.012],.014,.012,8,9,5); { const g=new THREE.TorusGeometry(.115,.008,4,near?14:8); A(o,g,8,9,-.178,.47,.012,0,0,[.8,1.25,1]); A(o,new THREE.BoxGeometry(.17,.27,.002),8,10,-.178,.47,.012); }
     T(7,7); kit3.tube(o,[-.178,.88,.012],[-.178,.06,.012],.014,.016,8,10,5); A(o,new THREE.BoxGeometry(.03,.05,.11),8,10,-.178,.045,.06); }                                                                           // book held against the chest
   if(near){ T(7,4); for(const s of [1,-1]) kit3.tube(o,[s*.08,1.615,0],[s*.03,1.47,.07],.003,.003,9,10,3); }                                             // earphones
   T(8,1); A(o,new THREE.ConeGeometry(.5,.16,8,1,true),15,8,0,.80,0); if(!far) kit3.tube(o,[0,-.07,0],[0,.87,0],.006,.006,15,9,3);                      // umbrella, from the hand up
