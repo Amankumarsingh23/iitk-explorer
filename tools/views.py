@@ -109,12 +109,16 @@ TREES = {                                                          # trees and h
 }
 ANIMALS = {                                                        # animals, held still or in one movement: --views animals
     'dogsleep': dict(at=(-388.9, 427.6), to=(-387.5, 425.2), pitch=-.5, pin="[['dog',-387.6,425.6,{act:'side',pose:'side',h:1.2}],['dog',-387.3,428.2,{act:'curl',pose:'curl',h:.2,coat:2}]]"),
+    'puppies':  dict(at=(-328.3, 480.8), to=(-326.4, 478.9), pitch=-.42, pin="[['dog',-326.2,478.6,{pose:'stand',h:.6}],['dog',-326.9,479.3,{pup:true,s:.42,soft:1,h:1.2}],['dog',-326.5,479.7,{pup:true,s:.40,soft:1,coat:2,pose:'bow',h:-2}],['dog',-327.3,479.0,{pup:true,s:.44,soft:1,coat:1,pose:'sit',h:-.6}]]"),
+    'quarrel':  dict(at=(-329, 481.3), to=(-326.4, 478.9), pitch=-.26, pin="[['dog',-326.8,478.6,{pose:'rear',h:.95}],['dog',-326.2,479.0,{pose:'threat',h:-2.2,coat:2}]]"),
     'dogtrot':  dict(at=(-328.6, 481), to=(-326.4, 478.9), pitch=-.36, pin="[['dog',-326.4,478.9,{v:2.4,h:-2.4,coat:3,loop:1}]]"),
     'peacock':  dict(at=(-328, 480.9), to=(-325, 478.5), pitch=-.30, pin="[['peacock',-325.5,478.6,{h:.6,pose:'scan',trainK:1}],['peahen',-323.5,480.2,{h:2.2,pose:'peck'}]]"),
     'display':  dict(at=(-330, 482), to=(-325, 478.5), pitch=-.06, season='monsoon', pin="[['peacock',-325.5,478.6,{h:-.95,pose:'display',display:true,trainK:1,shiver:1}],['peahen',-323.9,481,{h:-2,pose:'alert'}]]"),
     'squirrel': dict(at=(-386.1, 444.5), to=(-387.41, 445.58), pitch=-.16, pin="[['squirrel',-387.41,445.58,{trunk:1.35,h:0,pose:'flat',u:-.75}],['squirrel',-387.41,445.58,{trunk:1.25,h:3.14,u:-.25}]]"),
     'flyup':    dict(at=(-330, 482), to=(-326, 478.5), pitch=.02, pin="[['crow',-327.4,479.2,{h:1.6,till:.75,fly:[-318,6,473]}],['crow',-326.4,480.4,{h:1.5,till:.3,fly:[-318,6,478]}],['crow',-325.2,478.2,{h:1.9,till:1.1,fly:[-312,7,474]}],['myna',-325.8,479.6,{h:2.2,till:.5,fly:[-318,7,470]}],['pigeon',-325.0,479.2,{h:2,till:.65,fly:[-316,7,472]}]]"),
     'kites':    dict(at=(-330, 482), to=(-310, 470), pitch=.56, pin="[['kite',-318,475,{y:0,air:1,orb:{r:3,w:.3,a:1,y:10,dx:0,dz:0}}],['kite',-299,463,{y:0,air:1,orb:{r:5,w:-.3,a:3,y:27,dx:0,dz:0}}],['kite',-280,458,{y:0,air:1,orb:{r:8,w:.3,a:5,y:40,dx:0,dz:0}}]]"),
+    'monkeys':  dict(at=(-238.7, 483.13), to=(-241.6, 482.8), pitch=-.38, season='winter', pin="[['monkey',-241.6,483.2,{h:.6,pose:'eat'}],['monkey',-242.9,482.9,{h:2.8,pose:'carry',s:.9}]]"),
+    'messdoor': dict(at=(-834.26, 871.08), to=(-841.0, 869.2), pitch=-.10, hour=13.2, pin="[['dog',-838.6,868.4,{h:-1.4,pose:'sit'}],['cat',-839.8,871.9,{h:1,pose:'sit'}]]"),
     'leopard':  dict(at=(110, -950), to=(119, -955), pitch=-.03, pin="[['leopard',118,-955,{h:-2.2,pose:'stand'}]]"),
 }
 PIN = '''v=>{ const A=__api; if(!A.faunaLife) return; if(v.season) A.setSeason(v.season); A.you.third=!v.pin; A.faunaLife.pin(v.pin?eval(v.pin):null); }'''

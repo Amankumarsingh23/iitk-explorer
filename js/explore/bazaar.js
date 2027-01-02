@@ -4,7 +4,7 @@
 // common items and no prices; benches, plastic tables and chairs; a vendor; and students who stand or sit, hold a glass and talk. Busy from 16:30 to 19:30 and from 21:00
 // to 23:00, quiet at class time, closed and covered late at night. The people are extra copies of the crowd's body (crowd.more).
 /* ================= EXPLORER · SHOPS AND STALLS ================= */
-const bazaar=(()=>{ const ROW0=380, POSE0=80, sites=[], group=new THREE.Group(), steamAt=[]; group.visible=false;
+const bazaar=(()=>{ const ROW0=512, POSE0=80, sites=[], group=new THREE.Group(), steamAt=[]; group.visible=false;
   const plainM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}), litM=new THREE.MeshLambertMaterial({color:0xdfe8ea,emissive:0xcfe6ef,emissiveIntensity:.15});
   nightHooks.push((n,k)=>{ litM.emissiveIntensity=.15+k*1.1; for(const m of boards) m.emissiveIntensity=.05+k*.4; }); const boards=[];
   const WOOD=C('#8a5a3a'), STEEL=C('#9aa0a2'), DARK=C('#2a2d31'), RED=C('#a8332e'), BLUE=C('#2f5fa8'), WHITE=C('#e6e3da'), TARP=C('#3f6a8a'), GLASSC=C('#c9b48a'), JAR=C('#d8c9a0'), PL=[C('#a8332e'),C('#2f5fa8'),C('#e6e3da'),C('#3d6a4a')];
@@ -36,13 +36,13 @@ const bazaar=(()=>{ const ROW0=380, POSE0=80, sites=[], group=new THREE.Group(),
   const busy=()=>{ const h=istParts(simMs).min/60; return wxCur.rain>.4?.15:h<7||h>=23.5?0:(h>=16.5&&h<19.5)||(h>=21&&h<23)?1:h>=12.5&&h<14.5?.6:.25; };
   function fill(you){ folk.length=0; const b=busy(), hour=istParts(simMs).min/60, ctx={season:curSeason(),hour,rain:wxCur.rain}, near=sites.filter(s=>!s.missing&&Math.hypot(s.x-you.x,s.z-you.z)<150).sort((p,q)=>Math.hypot(p.x-you.x,p.z-you.z)-Math.hypot(q.x-you.x,q.z-you.z)); let k=0;
     for(const s of near){ s.open=b>0; if(!b) continue; const si=sites.indexOf(s), add=(x,z,h,mode,pose,per,glass)=>{ if(k>=20) return; per.o.carry=glass?8:0; per.o.bagMode=mode===2?0:per.o.bagMode; per.o.umbrella=0; wardrobe.write(ROW0+k,per); folk.push({x,z,y:gndY(x,z),h,mode,base:pose,row:ROW0+k,k,ph:hash2(k,si)*6,site:s,glass}); k++; };
-      if(s.vend){ const v=wardrobe.person(9700+si*31,ctx); v.o.bagMode=0; add(s.vend[0],s.vend[1],s.h,3,POUR,v,false); }
+      if(s.vend){ const v=wardrobe.person(9700+si*31,ctx); v.o.bagMode=0; add(s.vend[0],s.vend[1],s.h,4,POUR,v,false); }
       const n=Math.round((s.spots.length+s.seats.length)*b*(.45+.4*hash2(si,Math.floor(hour)))), evening=hour>=17&&hour<20; let j=0;
       for(const q of s.seats){ if(j>=n) break; if(hash2(si*7+j,3)<.72){ add(q[0],q[1],q[2],2,null,wardrobe.person(9800+si*53+j*7,ctx),false); } j++; }
-      for(const q of s.spots){ if(j>=n) break; const sporty=evening&&hash2(si*5+j,9)<.25, per=sporty?wardrobe.sport(9900+si*11+j,'hall',{hall:'Hall '+(1+((si*3+j)%5)),jersey:true}):wardrobe.person(9800+si*53+j*7,ctx); add(q[0],q[1],Math.atan2(s.x-q[0]+hash2(j,si)*2-1,s.z-q[1]+hash2(si,j)*2-1),3,GLASS,per,true); j++; } } }      // after a game some players come to the stall
+      for(const q of s.spots){ if(j>=n) break; const sporty=evening&&hash2(si*5+j,9)<.25, per=sporty?wardrobe.sport(9900+si*11+j,'hall',{hall:'Hall '+(1+((si*3+j)%5)),jersey:true}):wardrobe.person(9800+si*53+j*7,ctx); add(q[0],q[1],Math.atan2(s.x-q[0]+hash2(j,si)*2-1,s.z-q[1]+hash2(si,j)*2-1),4,GLASS,per,true); j++; } } }      // after a game some players come to the stall
   const out=[];
   crowd.more.push((dt,you)=>{ out.length=0; t+=dt; const k2=Math.floor(istParts(simMs).min/30)+curSeason()+(wxCur.rain>.4); if(Math.hypot(you.x-lx,you.z-lz)>25||k2!==key){ const far=!folk.some(f=>Math.hypot(f.x-you.x,f.z-you.z)<60); if(far||k2!==key&&key===''||Math.hypot(you.x-lx,you.z-lz)>25){ lx=you.x; lz=you.z; if(far||key==='') { key=k2; fill(you); } } }
-    for(const f of folk){ const d=Math.hypot(f.x-you.x,f.z-you.z); if(d>120) continue; let look=0; if(f.mode===3){ const w=.5+.5*Math.sin(t*(f.glass?.45:1.3)+f.ph), pose=f.glass?mix(GLASS,SIP,Math.max(0,w*4-3)):mix(f.base,SERVE,Math.max(0,w*3-2)); poseTex.set(POSE0+f.k,pose); look=.5*Math.sin(t*.4+f.ph*3); }
+    for(const f of folk){ const d=Math.hypot(f.x-you.x,f.z-you.z); if(d>120) continue; let look=0; if(f.mode===4){ const w=.5+.5*Math.sin(t*(f.glass?.45:1.3)+f.ph), pose=f.glass?mix(GLASS,SIP,Math.max(0,w*4-3)):mix(f.base,SERVE,Math.max(0,w*3-2)); poseTex.set(POSE0+f.k,pose); look=.5*Math.sin(t*.4+f.ph*3); }
       out.push({x:f.x,y:f.y-(f.mode===2?.07:0),z:f.z,h:f.h,a:[f.ph,f.mode,0,f.mode===2?0:.4],row:f.row,pose:POSE0+f.k,look}); } steam.material.opacity=.16+.1*Math.sin(t*2.3); return out; });
   crowdHooks.push((dt,you,on)=>{ group.visible=on; if(on) for(const s of sites) if(!s.missing){ const v=Math.hypot(s.x-you.x,s.z-you.z)<130; for(const m of s.own) m.visible=v; } });
   return { sites, folk, busy };

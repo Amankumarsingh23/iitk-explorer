@@ -70,5 +70,15 @@ Everything about the real campus that is still a guess in the game. Answer in an
 46. **Dogs**: which coats are common, and do some halls have dogs that everybody knows? Now tan 42 %, black 20 %, white with brown 22 %, brindle 16 %.
 47. **Leopard**: where was it seen? Now only in the four woods of the map, in the cold and the hot season, mostly in the early morning, evening and at night.
 48. **Peafowl at night**: where do they sleep? Now in the forks of trees, or on a flat roof when no tree is near.
-49. **Numbers**: too many or too few dogs, peacocks or birds? They are one line each (`WANT`) in `js/explore/fauna-life.js`.
+49. **Numbers**: are there enough dogs and squirrels? Peacocks and birds are fine (Aman). They are one line each (`WANT`) in `js/explore/fauna-life.js`.
 50. **Dogs in corridors**: do they also lie on upper floors or inside the messes? Now only in covered corridors and verandahs on the ground.
+51. **Barking and chases**: too much or too little? Now almost quiet by day; at night a distant volley and answers about once a minute, and a quarrel or play every 1 to 3 minutes. At most one chase in 45 seconds.
+52. **Puppies**: in which months, and where do the mothers keep them? Now 2 to 4 puppies; about 4 of 10 areas of 120 m have a family in winter, 2 in autumn, 1 in the other seasons. The place changes every 2 weeks.
+
+## Messes, canteens and small life
+53. **Mess of Hall 4 and Girls Hall 1**: the map has no name for them. Now the unnamed buildings at (-233, 701) and (-158, 762). Right? And where is the mess of Girls Hall 6? Now it has only a canteen.
+54. **Inside a mess**: all a guess (long tables with benches, one serving counter, wash basins, bars on the windows, menu boards, one ENTRY and one EXIT). Photos of any mess from the inside would help most.
+55. **Canteens**: where is the canteen of each hall, and what does it look like? Only Halls 3, 5, 12 and 13 have a named canteen on the map; the others stand at a guessed wall. Their opening hours are not known.
+56. **Flooded halls**: which ones get water in the yard? Now Halls 2, 3, 5, 7, 10 and 13, up to 10 cm, only after long heavy rain.
+57. **Monkeys**: how often, and in which halls? Now a troop of 2 to 4, by day, with a chance of about 1 in 20 each minute.
+58. **Nests, shoes and owls**: on which trees do you see nests? Shoes stand at about 4 of 10 doors in Hall 1, the only hall with open corridors to walk in. A small owl sits on some hall walls at night.

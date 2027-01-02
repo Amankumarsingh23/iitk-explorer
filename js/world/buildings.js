@@ -135,8 +135,9 @@ for(const b of data.buildings){
       }
     }
   }
+  // skin 3: a mess (js/explore/mess.js). The messes of Hall 4 and Girls Hall 1 have no name on the map: a guess, see reference/DOUBTS.md
   // the room blocks of Hall 1 have no name on the map, so they are picked by place. skin: 1 canteen, 2 hall office of Hall 1 (js/explore/gates.js). The outlines and heights stay those of the map
-  const blk=b.sty==='hall1'&&!b.n&&b.t==='dormitory'&&outer.every(([x,z])=>x>-385&&x<-204&&z>360&&z<515)?1:0, skin=b.n||b.sty!=='hall1m'?0:pip(-318,430,outer)?1:pip(-298,423,outer)?2:0;
+  const blk=b.sty==='hall1'&&!b.n&&b.t==='dormitory'&&outer.every(([x,z])=>x>-385&&x<-204&&z>360&&z<515)?1:0, skin=/^Hall ?\d+ Mess$/.test(b.n||'')||!b.n&&(pip(-233,701,outer)||pip(-158,762,outer))?3:b.n||b.sty!=='hall1m'?0:pip(-318,430,outer)?1:pip(-298,423,outer)?2:0;
   if(st) decos.push({st,outer,H,floors,area,rings,blk:blk||skin});
   // solar panels on some big flat roofs
   if(!didHip && area>450 && t!=='house' && (b.sol!=null?(R(),b.sol):R()<0.4) && panels.length<5000)

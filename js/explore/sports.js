@@ -5,7 +5,7 @@
 // actions are short lists of poses. The ball is a real little body: gravity, bounce, rolling. Each flight is planned to end at the next player's hands, bat or feet,
 // and now and then somebody misses. Nobody can be hurt, and nothing here can be played by the walker yet.
 /* ================= EXPLORER · SPORTS ================= */
-const sports=(()=>{ const ROW0=256, NROW=80, G=9.81, R=rng(880133), rf=(a,b)=>a+(b-a)*R(), rc=p=>R()<p, cl=THREE.MathUtils.clamp;
+const sports=(()=>{ const ROW0=384, NROW=80, G=9.81, R=rng(880133), rf=(a,b)=>a+(b-a)*R(), rc=p=>R()<p, cl=THREE.MathUtils.clamp;
   /* ---- poses: see poseTex in people.js for the 24 numbers ---- */
   const Z={fl:[0,0],fr:[0,0],drop:0,lean:.03,twist:0,side:0,al:[-.04,.05,-.18,0],ar:[-.04,.05,-.18,0],head:[0,0],sp:[.02,.02],pit:[0,0],jump:0,wrist:0};
   const P=o=>{ const q={...Z,...o}; return [q.fl[0],q.fl[1],q.fr[0],q.fr[1],q.drop,q.lean,q.twist,q.side,...q.al,...q.ar,q.head[0],q.head[1],q.sp[0],q.sp[1],q.pit[0],q.pit[1],q.jump,q.wrist]; };
@@ -69,9 +69,9 @@ const sports=(()=>{ const ROW0=256, NROW=80, G=9.81, R=rng(880133), rf=(a,b)=>a+
     if(a.clip){ a.ct+=dt*a.cs; pose=sample(a.clip,a.ct); if(a.rv){ a.x+=Math.sin(a.h)*a.rv*dt; a.z+=Math.cos(a.h)*a.rv*dt; a.rv*=Math.exp(-dt*3.5); a.tx=a.x; a.tz=a.z; } if(a.ct>=a.clip.dur){ a.clip=null; a.rv=0; } a.vv=0; }
     else if(d>.12&&a.mode!==2){ a.vv+=(Math.min(a.v,d*2.5+.4)-a.vv)*Math.min(1,dt*4); const st=Math.min(d,a.vv*dt), hh=Math.atan2(dx,dz); a.h+=angDiff(a.h,hh)*Math.min(1,dt*(a.vv>2.5?7:5)); a.x+=dx/d*st; a.z+=dz/d*st; const g=crowd.gait(a.vv,a.P.legK,a.P.gait[0]); a.ph+=st*6.2832/g.D; a.amp=g.amp; }
     else { a.vv=0; a.amp=0; if(a.face!=null) a.h+=angDiff(a.h,a.face)*Math.min(1,dt*5); pose=a.hold; }
-    a.pose=pose||STAND; a.mode=pose?3:a.mode===2?2:0; if(pose) poseTex.set(a.k,pose); }
+    a.pose=pose||STAND; a.mode=pose?4:a.mode===2?2:0; if(pose) poseTex.set(a.k,pose); }
   // where a hand is, from the same sums as the shader (without the turn of the forearm)
-  function hand(a,side=-1){ const p=a.P, HIP=.9*p.legK, SHY=HIP+.49*p.torK, ak=.5*(p.legK+p.torK), q=a.pose, pm=a.mode===3; let ua,wide,fa,lean,tw,by;
+  function hand(a,side=-1){ const p=a.P, HIP=.9*p.legK, SHY=HIP+.49*p.torK, ak=.5*(p.legK+p.torK), q=a.pose, pm=a.mode===4; let ua,wide,fa,lean,tw,by;
     if(pm){ const o=side<0?12:8; ua=q[o]; wide=q[o+1]; fa=q[o+2]; lean=q[5]; tw=q[6]; by=.07*p.legK+.985*.83*p.legK-q[4]-HIP+q[22]; } else { const am=Math.min(a.amp,1.2); ua=.40*am*p.gait[1]*Math.cos(a.ph+(side<0?Math.PI:0))-.04; fa=-.18-.30*Math.min(a.amp,1); wide=.05; lean=.025+.045*Math.min(a.amp,1.3); tw=0; by=-.03; }
     const la=.27*ak, lb=.31*ak; let y=-la*Math.cos(ua)-lb*Math.cos(ua+fa), z=-la*Math.sin(ua)-lb*Math.sin(ua+fa), x=-side*.178*p.shW-y*Math.sin(-side*wide); y=SHY+y*Math.cos(wide)-HIP;
     const c=Math.cos(lean), s=Math.sin(lean), y2=HIP+y*c-z*s, z2=y*s+z*c, ct=Math.cos(tw), st=Math.sin(tw), x3=x*ct+z2*st, z3=z2*ct-x*st, ch=Math.cos(a.h), sh=Math.sin(a.h); return [a.x+x3*ch+z3*sh,a.y+y2+by,a.z-x3*sh+z3*ch]; }
@@ -175,8 +175,8 @@ const sports=(()=>{ const ROW0=256, NROW=80, G=9.81, R=rng(880133), rf=(a,b)=>a+
       if(g.on&&!g.live&&d<180&&actors.size<50&&free.length>16){ g.day=g.dayN||0; g.live=true; (g.kind==='hall'&&hash2(g.id,g.day+77)<.125?g.alt:g.start)(g); if(!g.acts.length){ stop(g); continue; } }
       if(!g.live) continue; const full=d<g.far; if(full&&g.step){ g.step(d2); for(const a of g.acts){ const e=Math.hypot(a.x-you.x,a.z-you.z); if(e<.9&&e>.01&&!a.clip){ a.x+=(a.x-you.x)/e*(.9-e); a.z+=(a.z-you.z)/e*(.9-e); } }      // they step out of your way
           for(let i=0;i<g.acts.length;i++) for(let j=i+1;j<g.acts.length;j++){ const a=g.acts[i], b=g.acts[j], e=Math.hypot(a.x-b.x,a.z-b.z); if(e<.55&&e>.01&&!a.clip&&!b.clip){ const k=(.55-e)/2/e; a.x+=(a.x-b.x)*k; a.z+=(a.z-b.z)*k; b.x-=(a.x-b.x)*k; b.z-=(a.z-b.z)*k; } } }
-      const b=g.ball; for(const a of g.acts){ if(full) stepActor(a,d2); else { a.amp=0; a.mode=a.hold?3:0; if(a.hold) poseTex.set(a.k,a.hold); } a.y=gndY(a.x,a.z); if(b&&full){ const t=cl(angDiff(a.h+(a.mode===3?a.pose[16]:0),Math.atan2(b.p[0]-a.x,b.p[2]-a.z)),-1.1,1.1); a.look+=(((a.role==='wait'||a.role==='field'||a.role==='ump')?t:0)-a.look)*Math.min(1,d2*4); }
-        list.push({x:a.x,y:a.y,z:a.z,h:a.h,a:[a.ph,a.mode,a.amp,0],row:a.row,pose:a.k,look:a.look,air:a.mode===3&&a.pose[22]>.12}); }
+      const b=g.ball; for(const a of g.acts){ if(full) stepActor(a,d2); else { a.amp=0; a.mode=a.hold?4:0; if(a.hold) poseTex.set(a.k,a.hold); } a.y=gndY(a.x,a.z); if(b&&full){ const t=cl(angDiff(a.h+(a.mode===4?a.pose[16]:0),Math.atan2(b.p[0]-a.x,b.p[2]-a.z)),-1.1,1.1); a.look+=(((a.role==='wait'||a.role==='field'||a.role==='ump')?t:0)-a.look)*Math.min(1,d2*4); }
+        list.push({x:a.x,y:a.y,z:a.z,h:a.h,a:[a.ph,a.mode,a.amp,0],row:a.row,pose:a.k,look:a.look,air:a.mode===4&&a.pose[22]>.12}); }
       if(b&&full&&nb<NB){ if(g.court===courts.ground||true) b.gy=gndY(b.p[0],b.p[2]); _P.set(b.p[0],Math.max(b.p[1],b.gy+b.r*.9),b.p[2]); _Q.identity(); _S.setScalar(b.r); _M.compose(_P,_Q,_S); ballM.setMatrixAt(nb,_M); ballM.setColorAt(nb,b.col); nb++; } }
     ballM.count=nb; ballM.visible=nb>0; if(nb){ ballM.instanceMatrix.needsUpdate=true; if(ballM.instanceColor) ballM.instanceColor.needsUpdate=true; } return list; });
   crowdHooks.push((dt,you,on)=>{ if(!on){ ballM.visible=false; } });

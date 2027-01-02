@@ -51,7 +51,7 @@ const lived=(()=>{ const K={}, FL=3.3;      // K: kind of thing -> {g: shape, L:
   { const s=S(); s.b(0,0,0,.04,2.6,.04); s.b(0,2.35,0,.02,.02,1.3,W,'lrtu'); for(let i=0;i<6;i++) s.b(0,2.352,-.55+i*.2,.95-.09*i,.014,.014,W,'fbtu'); kind('mast',s); }
   kind('stain',S().q([-.5,-1,0],[.5,-1,0],[.5,0,0],[-.5,0,0],W));
   /* ---- placing them. p: [x,z], n: which way it faces; o: size, colour, far: how far away it is drawn, near: drawn only beyond this, in: 1 under a roof, 2 a lit tube, dry: clothes that are taken in when it rains (0 to 1) ---- */
-  const put=(k,p,y,n,o={})=>{ const c=o.c||W, s=o.s||[1,1,1]; K[k].L.push(p[0],y,p[1],n[0],n[1],s[0],s[1],s[2],c.r,c.g,c.b,o.far||40,o.near||0,o.in||0,o.dry||0); };
+  const put=(k,p,y,n,o={})=>{ if(y<3.1&&mess.shopAt(p[0],p[1])) return; const c=o.c||W, s=o.s||[1,1,1]; K[k].L.push(p[0],y,p[1],n[0],n[1],s[0],s[1],s[2],c.r,c.g,c.b,o.far||40,o.near||0,o.in||0,o.dry||0); };
   const pick=(a,h)=>a[Math.floor(h*a.length)%a.length], pal=a=>a.map(C);
   const CLOTH=pal(['#3a4a60','#6f3336','#a9a59b','#2c2f36','#4f6a5e','#8f7545','#71808f','#584756','#b4b5b2','#3d5548','#7f4a36','#54606a']), DENIM=pal(['#2e3f5c','#3e5474','#23283a','#5b6b80','#3a3a3c']), TOWEL=pal(['#8f6a52','#74909f','#b3a684','#834047','#5d7f76','#bdb5a8','#4d6080']), SHEET=pal(['#9fabb6','#a98d80','#959f86','#b5ac94','#7c88a0']), SOLE=pal(['#3a4a6b','#7a2f2a','#26272a','#8c6a46','#4b6a55','#6f6f72']), PLAST=pal(['#83352f','#33557f','#b9b3a4','#3c6650']), CREAM=C('#978c6c'), TRUNK=C('#d5d0c0');
   // one garment on a line at height y; returns how wide it is

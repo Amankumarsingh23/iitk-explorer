@@ -59,7 +59,7 @@ const gardens=(()=>{ const TAU=6.2832, K=new Map(), segs=[], list=[], made=[], D
 
   /* ---- free ground. A point is taken if something is built or paved there, if people walk there, or if it lies outside the boundary wall ---- */
   const util=(data.util||[]).filter(u=>u.t==='bikepark'), doors=[]; for(let i=0,p=doorG.p;i<p.length;i+=27) doors.push([p[i],p[i+2]]); const roomSeg=gateWork.segs;
-  const busy=(x,z)=>surfAt(x,z)!==0||(street?street.at(x,z):roadAt(x,z)?1:0)!==0;
+  const busy=(x,z)=>surfAt(x,z)!==0||mess.shopAt(x,z)||(street?street.at(x,z):roadAt(x,z)?1:0)!==0;
   const distTo=(x,z,s)=>{ const dx=s[2]-s[0], dz=s[3]-s[1], t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1))); return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t); };
   function plot(H,gates){ const R0=72, x0=Math.floor(Math.min(...gates.map(g=>g.m[0]))-R0), z0=Math.floor(Math.min(...gates.map(g=>g.m[1]))-R0), nx=Math.ceil(Math.max(...gates.map(g=>g.m[0]))+R0)-x0, nz=Math.ceil(Math.max(...gates.map(g=>g.m[1]))+R0)-z0, D=new Float32Array(nx*nz);
     const rooms=roomSeg.filter(s=>Math.hypot(s[0]-gates[0].m[0],s[1]-gates[0].m[1])<90), gal=(hallBlocks?hallBlocks.gals:[]).map(g=>[...g.F.at(0,0),...g.F.at(g.F.L,0)]), runs=hallWall.runs.filter(s=>distTo(gates[0].m[0],gates[0].m[1],s)<120), ut=util.filter(u=>Math.hypot(u.x-gates[0].m[0],u.z-gates[0].m[1])<130), dr=doors.filter(d=>Math.hypot(d[0]-gates[0].m[0],d[1]-gates[0].m[1])<130);

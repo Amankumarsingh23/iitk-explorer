@@ -131,6 +131,11 @@ used from any other file.
 | `js/explore/gardens.js` | Hall gardens, flower beds, hedges, pots and bougainvillea. |
 | `js/explore/fauna.js` | The animals: bodies, fur and feathers, skeletons and movement. |
 | `js/explore/fauna-life.js` | Where the animals live and what they do. |
+| `js/explore/mess.js` | The mess of every hall from the inside, and the canteens. |
+| `js/explore/mess-life.js` | The people who eat there, and the meal times. |
+| `js/explore/guests.js` | Cats, monkeys, the kingfisher, and dogs hoping for food. |
+| `js/explore/small-life.js` | Butterflies, insects, nests, shoes, frogs, flood water and other small signs of life. |
+| `js/explore/dogs.js` | What dogs think: when they bark, quarrels, chases, play, puppies. |
 | `js/explore/fauna-view.js` | A page to look at each animal (`?fauna=1`). |
 | `js/explore/camera.js` | Softness, lean and width of the view while walking and cycling. |
 | `js/explore/nature.js` | Leafy trees, bushes and grass near the walker, swapped in for the simple ones. |

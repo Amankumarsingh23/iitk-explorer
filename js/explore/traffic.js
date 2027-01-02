@@ -4,7 +4,7 @@
 // in corridors, in hall gardens or on the blue cycle track. Number plates are blank. Each kind is one shape drawn for every vehicle of that kind.
 // Drivers and passengers are extra copies of the crowd's body, sitting (crowd.more), with rows of their own in js/explore/wardrobe.js.
 /* ================= EXPLORER · TRAFFIC ================= */
-const traffic=(()=>{ const ROW0=344, R=rng(551177), rf=(a,b)=>a+(b-a)*R(), N=isCoarse?6:10;
+const traffic=(()=>{ const ROW0=464, R=rng(551177), rf=(a,b)=>a+(b-a)*R(), N=isCoarse?6:10;
   /* ---- shapes: boxes and wheels, with a flag on the painted parts ---- */
   const shape=()=>({p:[],n:[],c:[],v:[],w:[]});
   const put=(o,g,col,paint=0,wheel=null)=>{ g=g.index?g.toNonIndexed():g; const P=g.attributes.position, Nn=g.attributes.normal, k=C(col); for(let i=0;i<P.count;i++){ o.p.push(P.getX(i),P.getY(i),P.getZ(i)); o.n.push(Nn.getX(i),Nn.getY(i),Nn.getZ(i)); o.c.push(k.r,k.g,k.b); o.v.push(wheel?1:0,paint); o.w.push(wheel?wheel[0]:0,wheel?wheel[1]:0); } };

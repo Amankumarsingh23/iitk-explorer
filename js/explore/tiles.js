@@ -28,6 +28,6 @@ const tiles=(()=>{ const SIZE=160, whole=[], own=[], limited=[];      // whole: 
     for(const list of same.values()){ if(list.length<2) continue; const p=[],n=[]; for(const o of list){ const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld); for(const v of g.attributes.position.array) p.push(v); for(const v of g.attributes.normal.array) n.push(v); whole.push(o); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); g.computeBoundingSphere(); put(like(new THREE.Mesh(g,list[0].material),list[0]),1e6); } }
   let lx=1e9, lz=1e9;
-  return { own, show(on){ gateWork.show(on); for(const m of whole) m.visible=!on; for(const m of own) m.visible=on; if(!on) for(const q of limited) if(!own.includes(q[0])) q[0].visible=true; lx=1e9; },
-    step(x,z){ if(Math.hypot(x-lx,z-lz)<15) return; lx=x; lz=z; gateWork.step(x,z); for(const [m,cx,cz,r,far] of limited) m.visible=Math.hypot(cx-x,cz-z)<far+r; } };
+  return { own, show(on){ gateWork.show(on); mess.show(on); for(const m of whole) m.visible=!on; for(const m of own) m.visible=on; if(!on) for(const q of limited) if(!own.includes(q[0])) q[0].visible=true; lx=1e9; },
+    step(x,z){ if(Math.hypot(x-lx,z-lz)<15) return; lx=x; lz=z; gateWork.step(x,z); mess.step(x,z); for(const [m,cx,cz,r,far] of limited) m.visible=Math.hypot(cx-x,cz-z)<far+r; } };
 })();

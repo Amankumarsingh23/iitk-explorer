@@ -4,7 +4,7 @@
 // The uniform is a guess: plain shirt, plain dark trousers, cap or beret, a jacket in winter. No badges, no names.
 // They are drawn by the crowd (js/explore/people.js) as extra copies of the same body, each with a row of its own in js/explore/wardrobe.js.
 /* ================= EXPLORER · GUARDS ================= */
-const guards=(()=>{ const posts=[], skipped=[], ROW0=wardrobe.ROWS-72,      /* the seed below keeps every guard as he was when the texture had 256 rows */ free=(x,z)=>solid.clear(x,z,.34)&&!(surfAt(x,z)&8);
+const guards=(()=>{ const posts=[], skipped=[], ROW0=wardrobe.ROWS-72,      /* the seed below keeps every guard as he was when the texture had 384 rows */ free=(x,z)=>solid.clear(x,z,.34)&&!(surfAt(x,z)&8);
   const frame=g=>{ const m=[(g.a[0]+g.b[0])/2,(g.a[1]+g.b[1])/2], n=g.n, R=[-n[1],n[0]]; return {m,n,R,w:Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1])/2,at:(r,i)=>[m[0]+R[0]*r+n[0]*i,m[1]+R[1]*r+n[1]*i]}; };      // as in gates.js: metres to the right of someone who enters (r), and inwards (i); w is half the gateway
   // a post: the wished place, which way the guard looks (dx, dz), sitting or not. Moved a little if something stands there, left out if nothing is free
   const post=(name,F,r,i,dx,dz,sit,gate)=>{ for(const [a,b] of [[0,0],[0,.6],[0,-.6],[.6,0],[-.6,0],[.6,.6],[-.6,.6],[0,1.2],[1.2,0],[-1.2,0],[1.2,1.2],[-1.2,1.2],[2.4,0],[-2.4,0],[2.4,1.2],[-2.4,1.2],[0,2.4]]){ const [x,z]=F.at(r+a,i+b); if(!free(x,z)||Math.abs(r+a)<F.w+.45&&Math.abs(i+b)<3) continue;      // never in the gateway itself
@@ -20,7 +20,7 @@ const guards=(()=>{ const posts=[], skipped=[], ROW0=wardrobe.ROWS-72,      /* t
   const seats=posts.filter(p=>p.sit), chair=(()=>{ const o=kit3.make(), B=(w,h,d,x,y,z)=>kit3.add(o,new THREE.BoxGeometry(w,h,d),0,0,x,y,z); B(.42,.04,.42,0,.38,0); B(.42,.42,.04,0,.62,-.2); for(const a of [-.18,.18]) for(const b of [-.18,.18]) B(.035,.36,.035,a,.18,b);
     const m=new THREE.InstancedMesh(kit3.build(o),new THREE.MeshLambertMaterial({color:0x4a4f55}),Math.max(1,seats.length)); m.count=seats.length; seats.forEach((p,i)=>{ _E.set(0,p.h,0,'YXZ'); _Q.setFromEuler(_E); _P.set(p.x,p.y,p.z); _S.setScalar(1); _M.compose(_P,_Q,_S); m.setMatrixAt(i,_M); }); m.frustumCulled=false; m.visible=false; m.receiveShadow=true; scene.add(m); return m; })();
   let season=null, out=[];
-  const dress=(x,z)=>{ const se=curSeason(); if(se===season) return; let all=true; for(const p of posts){ if(p.se===se) continue; if(x!=null&&Math.hypot(p.x-x,p.z-z)<90){ all=false; continue; } p.se=se; wardrobe.write(p.row,wardrobe.guard(9100+(p.row-ROW0+184)*13,{season:se,gate:p.gate})); } if(all) season=se; };      // a jacket in winter; changed only out of sight
+  const dress=(x,z)=>{ const se=curSeason(); if(se===season) return; let all=true; for(const p of posts){ if(p.se===se) continue; if(x!=null&&Math.hypot(p.x-x,p.z-z)<90){ all=false; continue; } p.se=se; wardrobe.write(p.row,wardrobe.guard(9100+(p.row-ROW0+312)*13,{season:se,gate:p.gate})); } if(all) season=se; };      // a jacket in winter; changed only out of sight
   dress();
   return { posts, skipped, chair,
     // the guards near you, for the crowd to draw

@@ -12,11 +12,11 @@ const solid=(()=>{ const CELL=4, G=new Map(), seen=new Set(), key=(i,j)=>i*4096+
   const p=dg.p, gone=new Uint8Array(p.length/9); if(hallBlocks) for(const [a,b] of walkSkip.dg) gone.fill(1,a,b); for(let i=0;i<p.length;i+=9){ if(gone[i/9]) continue; const y0=Math.min(p[i+1],p[i+4],p[i+7]), y1=Math.max(p[i+1],p[i+4],p[i+7]); if(y0>1.6||y1<.55) continue;
     let bi=0,bl=-1; for(let k=0;k<3;k++){ const a=i+k*3,b=i+(k+1)%3*3,l=(p[a]-p[b])**2+(p[a+2]-p[b+2])**2; if(l>bl){ bl=l; bi=k; } } if(bl<.0025) continue;
     const a=i+bi*3,b=i+(bi+1)%3*3; open(p[a],p[a+2],p[b],p[b+2]); }
-  for(const [ax,az,bx,bz] of hallWall.runs){ const l=Math.hypot(bx-ax,bz-az), ox=-(bz-az)/l*.12, oz=(bx-ax)/l*.12; for(const s of [1,-1]) seg(ax+ox*s,az+oz*s,bx+ox*s,bz+oz*s); } for(const s of hallWall.leaves) seg(...s); for(const s of gateWork.segs) seg(...s); if(gardens) for(const s of gardens.segs) seg(...s);   // hedges, hall boundary walls and their open gates
+  for(const [ax,az,bx,bz] of hallWall.runs){ const l=Math.hypot(bx-ax,bz-az), ox=-(bz-az)/l*.12, oz=(bx-ax)/l*.12; for(const s of [1,-1]) seg(ax+ox*s,az+oz*s,bx+ox*s,bz+oz*s); } for(const s of hallWall.leaves) seg(...s); for(const s of gateWork.segs) seg(...s); for(const s of mess.segs) seg(...s); if(gardens) for(const s of gardens.segs) seg(...s);   // hedges, hall boundary walls and their open gates
   seen.clear();
   for(const c of cars){ const ux=Math.cos(c[2]),uz=Math.sin(c[2]); for(const k of [-1.3,0,1.3]) circle(c[0]+ux*k,c[1]+uz*k,.9); }
   for(const t of treeKit.trees) circle(t.x,t.z,t.tr);
-  for(const l of lamps) circle(l[0],l[1],.12);
+  for(const l of lamps) circle(l[0],l[1],.12); for(const c of mess.posts) circle(...c);      // posts: tables and pillars in the messes, low enough for the camera to look over
   for(const d of lived.dust) for(const s of [-.3,.3]) circle(d.x+d.n[1]*s,d.z-d.n[0]*s,.26);      // the dustbins beside the roads
   const LIM=EXT-25, hit=(x,z,r,cb)=>{ const i0=Math.floor((x-r+EXT)/CELL),i1=Math.floor((x+r+EXT)/CELL),j0=Math.floor((z-r+EXT)/CELL),j1=Math.floor((z+r+EXT)/CELL);
     for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++) for(const id of G.get(key(i,j))||[]){ const s=S[id], dx=s[2]-s[0], dz=s[3]-s[1], L=dx*dx+dz*dz, t=L?Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/L)):0;
