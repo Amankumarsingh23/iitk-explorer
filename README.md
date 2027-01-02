@@ -14,7 +14,7 @@ Explore the IIT Kanpur campus on foot or by cycle, in your browser. Students wal
 | M | Sound on or off |
 | Esc | Free the mouse |
 
-This is built on [IIT Kanpur in 3D](https://github.com/nisarg3176/iitk-3d-map) by **Nisarg Parashar** and **Parul**, who made the campus model, the map and everything described below. The explorer code is in `js/explore/`.
+The explorer code is in `js/explore/`.
 
 ---
 
@@ -22,7 +22,7 @@ This is built on [IIT Kanpur in 3D](https://github.com/nisarg3176/iitk-3d-map) b
 
 A hand-built 3D model of the IIT Kanpur campus that you can explore, search and find your way around, right in the browser.
 
-**Original map, live:** https://nisarg3176.github.io/iitk-3d-map/
+**Live:** https://amankumarsingh23.github.io/iitk-explorer/
 
 ![IIT Kanpur in 3D](preview.jpg)
 
@@ -168,7 +168,6 @@ Starting point, walking speed and field of view are at the top of `js/ui/walk.js
 
 ## Credits and sources
 
-- Made by **Nisarg Parashar** and **Parul**, students at IITK.
 - Building outlines, roads and footpaths start from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License (ODbL), then corrected and detailed by hand.
 - 3D rendering with [three.js](https://threejs.org).
 
