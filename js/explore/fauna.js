@@ -2,7 +2,7 @@
 // Where the animals live and what they do is in fauna-life.js. If a file is missing, the game runs without that animal. Nothing here uses R(): the map stays as it is.
 /* ================= EXPLORER · ANIMALS: BODIES ================= */
 const fauna=(()=>{ if(!renderer.capabilities.isWebGL2) return null;
-  const ROWS=72, WIDE=34*3+3, tau=Math.PI*2, clamp=(v,a,b)=>v<a?a:v>b?b:v, mix=(a,b,t)=>a+(b-a)*t, soft=(x,a,b)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }, frac=x=>x-Math.floor(x);
+  const ROWS=84, WIDE=34*3+3, tau=Math.PI*2, clamp=(v,a,b)=>v<a?a:v>b?b:v, mix=(a,b,t)=>a+(b-a)*t, soft=(x,a,b)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }, frac=x=>x-Math.floor(x);
   const KINDS={dog:{fur:0},leopard:{fur:1},squirrel:{fur:2},peacock:{bird:0},peahen:{bird:1},crow:{bird:2},myna:{bird:3},pigeon:{bird:4},parakeet:{bird:5},egret:{bird:6},kite:{bird:7}};
   // how far each size is drawn: [near, middle, far], in metres; cap: most animals of one kind at a time
   const REACH={dog:[9,24,120],leopard:[16,45,170],squirrel:[4,10,45],peacock:[13,34,140],peahen:[12,32,130],crow:[5,14,110],myna:[4,11,70],pigeon:[4,12,90],parakeet:[5,14,130],egret:[9,26,160],kite:[14,50,330]};
@@ -97,7 +97,7 @@ const fauna=(()=>{ if(!renderer.capabilities.isWebGL2) return null;
     put('normal',take(Int8Array,4),4,true); const N=g.attributes.normal, nn=new Int8Array(n*3); for(let i=0;i<n;i++) for(let j=0;j<3;j++) nn[i*3+j]=N.array[i*4+j]; put('normal',nn,3,true); put('aT',take(Int8Array,4),4,true); put('aBi',take(Uint8Array,4),4); put('aBw',take(Uint8Array,4),4,true); put('aC',take(Uint8Array,4),4,true); const X=new Uint8Array(take(Uint8Array,4)); put('aX',X,4);
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,at,L.tri*3),1)); return g; };
   const species={}, missing=[];
-  function build(name,buf){ const n=new DataView(buf).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))), K=KINDS[name], fur=K.fur!=null, cap=name==='dog'?16:name==='parakeet'||name==='crow'||name==='pigeon'||name==='myna'?18:10, geos=H.lods.map(L=>geoOf(H,buf,4+n,L)), mat=fur?furMat:birdMat;
+  function build(name,buf){ const n=new DataView(buf).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))), K=KINDS[name], fur=K.fur!=null, cap=name==='dog'||name==='squirrel'?18:name==='parakeet'||name==='crow'||name==='pigeon'||name==='myna'?18:10, geos=H.lods.map(L=>geoOf(H,buf,4+n,L)), mat=fur?furMat:birdMat;
     const sp={name,H,K,fur,ix:{},nb:H.bones.length,par:H.bones.map(b=>b[1]),head:H.bones.map(b=>b[2]),lod:geos.map(g=>many(g,mat,cap)),cast:many(geos[1],castMat,cap),reach:REACH[name],list:[],cap}; H.bones.forEach((b,i)=>sp.ix[b[0]]=i); sp.cast.renderOrder=12.9;
     if(fur){ const g=new THREE.BufferGeometry(); for(const k in geos[0].attributes) g.setAttribute(k,geos[0].attributes[k]); g.setIndex(new THREE.BufferAttribute(geos[0].index.array.subarray(0,H.lods[0].skin*3),1)); sp.shell=many(g,shellMat,8); }
     sp.all=[...sp.lod,sp.cast,sp.shell].filter(Boolean); species[name]=sp; return sp; }
@@ -108,8 +108,9 @@ const fauna=(()=>{ if(!renderer.capabilities.isWebGL2) return null;
   /* ================= skeleton ================= */
   const W=new Float32Array(34*12);      // the bones of the animal in work, as 3 x 4 matrices in the frame of the body
   // turn bone b by x, then y, then z round its joint, on top of its parent
+  let grow=1, long=1;      // the next bone is this much bigger, and this much longer from back to front, with everything that hangs on it
   function turn(sp,b,x,y=0,z=0){ const o=b*12, p=sp.par[b]*12, h=sp.head[b], cx=Math.cos(x),sx=Math.sin(x),cy=Math.cos(y),sy=Math.sin(y),cz=Math.cos(z),sz=Math.sin(z);
-    const r0=cz*cy,r1=cz*sy*sx-sz*cx,r2=cz*sy*cx+sz*sx, r3=sz*cy,r4=sz*sy*sx+cz*cx,r5=sz*sy*cx-cz*sx, r6=-sy,r7=cy*sx,r8=cy*cx, tx=h[0]-(r0*h[0]+r1*h[1]+r2*h[2]), ty=h[1]-(r3*h[0]+r4*h[1]+r5*h[2]), tz=h[2]-(r6*h[0]+r7*h[1]+r8*h[2]);
+    const k=grow, l=grow*long, r0=cz*cy*k,r1=(cz*sy*sx-sz*cx)*k,r2=(cz*sy*cx+sz*sx)*l, r3=sz*cy*k,r4=(sz*sy*sx+cz*cx)*k,r5=(sz*sy*cx-cz*sx)*l, r6=-sy*k,r7=cy*sx*k,r8=cy*cx*l, tx=h[0]-(r0*h[0]+r1*h[1]+r2*h[2]), ty=h[1]-(r3*h[0]+r4*h[1]+r5*h[2]), tz=h[2]-(r6*h[0]+r7*h[1]+r8*h[2]);
     for(let i=0;i<3;i++){ const a=W[p+i*4],c=W[p+i*4+1],d=W[p+i*4+2], q=o+i*4; W[q]=a*r0+c*r3+d*r6; W[q+1]=a*r1+c*r4+d*r7; W[q+2]=a*r2+c*r5+d*r8; W[q+3]=a*tx+c*ty+d*tz+W[p+i*4+3]; } }
   const still=(sp,b)=>{ const o=b*12,p=sp.par[b]*12; for(let i=0;i<12;i++) W[o+i]=W[p+i]; };
   const jp=[0,0,0], at=(b,h,o=jp)=>{ const m=b*12; for(let i=0;i<3;i++) o[i]=W[m+i*4]*h[0]+W[m+i*4+1]*h[1]+W[m+i*4+2]*h[2]+W[m+i*4+3]; return o; };
@@ -137,11 +138,11 @@ const fauna=(()=>{ if(!renderer.capabilities.isWebGL2) return null;
   const inv=(a,x,y,z,o)=>{ const e=a.I.elements; o[0]=e[0]*x+e[4]*y+e[8]*z+e[12]; o[1]=e[1]*x+e[5]*y+e[9]*z+e[13]; o[2]=e[2]*x+e[6]*y+e[10]*z+e[14]; return o; };
   /* ---- feet. Each foot stays where it was put until its turn to step comes; then it swings to where the body will need it. So feet cannot slide ---- */
   function steps(a,dt,g){ // g: stride, duty, off[], lift, home[] (x, z in body sizes)
-    const c=Math.cos(a.h), s=Math.sin(a.h), n=a.feet.length, v=Math.abs(a.v), moving=v>.02*a.s*a.size; let busy=a.feet.some(f=>f.sw<1&&f.idle);
-    a.ph+=a.v*dt/(g.stride*a.s);
+    const c=Math.cos(a.h), s=Math.sin(a.h), n=a.feet.length, v=a.gv??Math.abs(a.v), w=a.w||0, fwd=v>1e-4?Math.abs(a.v)/v:0, moving=v>.02*a.s*a.size; let busy=a.feet.some(f=>f.sw<1&&f.idle);
+    a.ph+=v*dt/(g.stride*a.s);
     for(let i=0;i<n;i++){ const f=a.feet[i], hx=g.home[i][0]*a.s, hz=g.home[i][1]*a.s, X=(u)=>a.x+hx*c+(hz+u)*s, Z=(u)=>a.z-hx*s+(hz+u)*c;
       if(moving){ const u=frac(a.ph+g.off[i]), st=g.duty, reach=st*g.stride*a.s*.5; if(u<st){ if(f.sw<1){ f.sw=1; f.idle=false; f.x=f.tx??X(reach*(1-2*u/st)); f.z=f.tz??Z(reach*(1-2*u/st)); f.y=floorAt(a,f.x,f.z); } f.up=0; if(Math.hypot(f.x-X(0),f.z-Z(0))>reach*1.7+a.size*a.s*.25){ f.x=X(reach*(1-2*u/st)); f.z=Z(reach*(1-2*u/st)); f.y=floorAt(a,f.x,f.z); } f.load=Math.sin(u/st*Math.PI); f.w=u/st; }
-        else { const q=(u-st)/(1-st); if(f.sw>=1||f.idle){ f.lx=f.x; f.lz=f.z; f.ly=f.y-(f.up||0); f.idle=false; } f.sw=Math.min(.999,q); const L=reach+(1-q)*(1-st)*g.stride*a.s; f.tx=X(L); f.tz=Z(L); const e=q*q*(3-2*q), ty=floorAt(a,f.tx,f.tz); f.x=f.lx+(f.tx-f.lx)*e; f.z=f.lz+(f.tz-f.lz)*e; f.up=Math.sin(Math.PI*Math.pow(q,.8))*g.lift*a.s; f.y=f.ly+(ty-f.ly)*e+f.up; f.load=0; f.w=1+q; } }
+        else { const q=(u-st)/(1-st); if(f.sw>=1||f.idle){ f.lx=f.x; f.lz=f.z; f.ly=f.y-(f.up||0); f.idle=false; } f.sw=Math.min(.999,q); const L=reach+(1-q)*(1-st)*g.stride*a.s; if(w){ const d=clamp(w*L/Math.max(.05,v),-.75,.75), h1=a.h+d, h2=a.h+d*.5, c1=Math.cos(h1), s1=Math.sin(h1), l=L*fwd; f.tx=a.x+hx*c1+hz*s1+l*Math.sin(h2); f.tz=a.z-hx*s1+hz*c1+l*Math.cos(h2); } else { f.tx=X(L); f.tz=Z(L); } const e=q*q*(3-2*q), ty=floorAt(a,f.tx,f.tz); f.x=f.lx+(f.tx-f.lx)*e; f.z=f.lz+(f.tz-f.lz)*e; f.up=Math.sin(Math.PI*Math.pow(q,.8))*g.lift*a.s; f.y=f.ly+(ty-f.ly)*e+f.up; f.load=0; f.w=1+q; } }
       else { f.load=1; f.tx=f.tz=null; const tx=X(0), tz=Z(0); if(f.sw<1){ f.sw=Math.min(1,f.sw+dt/(g.idle||.22)); const e=soft(f.sw,0,1); if(!f.idle){ f.idle=true; f.lx=f.x; f.lz=f.z; f.ly=f.y-(f.up||0); f.sw=Math.min(f.sw,.05); } f.x=f.lx+(tx-f.lx)*e; f.z=f.lz+(tz-f.lz)*e; f.up=Math.sin(Math.PI*e)*g.lift*.6*a.s; f.y=mix(f.ly,floorAt(a,tx,tz),e)+f.up; f.w=1+f.sw; if(f.sw>=1){ f.idle=false; f.w=.5; f.up=0; f.y=floorAt(a,f.x,f.z); } }
         else { f.w=.5; if(!busy&&Math.hypot(f.x-tx,f.z-tz)>a.size*a.s*.055){ busy=true; f.idle=true; f.sw=0; f.lx=f.x; f.lz=f.z; f.ly=f.y; } } } } }
   const look=(a,sp,hb,dt,ymax,pmax)=>{ // where the head wants to point, as turn and tilt against the body
@@ -159,6 +160,9 @@ const fauna=(()=>{ if(!renderer.capabilities.isWebGL2) return null;
         side:PQ({y:-.372,roll:1.42,back:.10,n1:.25,n2:.10,head:.05,tail:.3,curl:-.80,plant:0,side:-.055},[-.02,.10,.06,.15],[-.02,.06,-.02,.3],[-.02,.10,.05,.1],[-.02,.08,-.03,.15]),
         curl:PQ({y:-.338,roll:.20,back:.10,n1:.62,n2:.30,head:.12,tail:.95,curl:-.93,plant:0,side:.50},[.0,.300,.06,-1.5],[.0,.300,.06,-1.5],[.03,.325,.17,-1.35],[-.03,.325,.17,-1.35]),
         bow:PQ({y:.0,tilt:.42,back:-.14,n1:-.05,n2:.05,head:.12,tail:-.1},[0,0,.17,-.35]),
+        threat:PQ({y:-.02,n1:.30,n2:-.02,head:-.16,jaw:.15,tail:-.05}),
+        rear:PQ({y:.03,tilt:-.70,back:-.10,n1:.42,n2:.10,head:.10,jaw:.42,tail:.1},[0,.24,.20,-.5],[0,.17,.26,-.7],[0,0,.05,0]),
+        howl:PQ({y:-.330,tilt:-1.0,back:.02,n1:-.42,n2:-.34,head:-.34,jaw:.30,tail:.05,curl:-.88},[0,0,-.11,.05],null,[.035,0,.120,-1.30]),
         yawn:PQ({n1:-.10,n2:-.06,head:-.16,jaw:.62}),
         scratch:PQ({y:-.325,tilt:-.80,roll:-.16,back:.14,n1:.10,n2:.05,head:.10,tail:.1,curl:-.88,side:-.14},[0,0,-.11,.1],null,[.035,0,.120,-1.30],[.0,0,.10,-1.2])}},
     leopard:{size:.62,tail:[.30,-.30],gait:[{v:.95,stride:1.02,duty:.66,lift:.06},{v:2.6,stride:1.55,duty:.48,lift:.10},{v:8,stride:3.1,duty:.30,lift:.16}],swap:[1.8,4.5],breath:.005,ear:[0,0],low:.030,
@@ -171,24 +175,25 @@ const fauna=(()=>{ if(!renderer.capabilities.isWebGL2) return null;
   function settle(a){ const c=Math.cos(a.h), s=Math.sin(a.h), P=a.cur; a.feet.forEach((f,i)=>{ const h=a.q.home[i], k=a.sp.fur?12+i*4:-1, hx=(h[0]+(k>0?P[k]:0))*a.s, hz=(h[1]+(k>0?P[k+2]:0))*a.s; f.x=a.x+hx*c+hz*s; f.z=a.z-hx*s+hz*c; f.y=floorAt(a,f.x,f.z); f.sw=1; f.up=0; f.idle=false; f.tx=null; }); a.gy=null; a.lastH=a.h; a.lastV=a.v; if(a.train) a.train=null; }
   const TG=[0,0,0], HP=[0,0,0], BX=[0,0,0], BY=[0,0,0], hm=[[0,0],[0,0],[0,0],[0,0]];
   function poseQuad(sp,a,dt,draw,now){ const q=a.q, I=sp.ix, P=a.cur, goal=q.poses[a.pose]||q.poses.stand, k=1-Math.exp(-dt*(a.poseRate||4.5)); for(let i=0;i<P.length;i++) P[i]+=(goal[i]-P[i])*k;
-    const v=Math.abs(a.v), want=v<q.swap[0]*a.s?0:v<q.swap[1]*a.s?1:2; a.g+=(want-a.g)*(1-Math.exp(-dt*6)); const g0=Math.min(1,Math.floor(a.g)), gt=clamp(a.g-g0,0,1), A=q.gait[g0], B=q.gait[g0+1], O=q.bound?OFFB:OFF, G=a.G=a.G||{off:[0,0,0,0],home:hm}; 
+    const v=a.gv=Math.abs(a.v)+Math.abs(a.w||0)*a.size*a.s*.32, want=v<q.swap[0]*a.s?0:v<q.swap[1]*a.s?1:2; a.g+=(want-a.g)*(1-Math.exp(-dt*6)); const g0=Math.min(1,Math.floor(a.g)), gt=clamp(a.g-g0,0,1), A=q.gait[g0], B=q.gait[g0+1], O=q.bound?OFFB:OFF, G=a.G=a.G||{off:[0,0,0,0],home:hm}; 
     const sA=A.stride*Math.pow(clamp(v/a.s/A.v,.35,1.6),.5), sB=B.stride*Math.pow(clamp(v/a.s/B.v,.45,1.5),.5); G.stride=mix(sA,sB,gt); G.duty=mix(A.duty,B.duty,gt); G.lift=mix(A.lift,B.lift,gt); for(let i=0;i<4;i++){ G.off[i]=mix(O[g0][i],O[g0+1][i],gt); hm[i][0]=q.home[i][0]*(1-.25*clamp(a.g-.5,0,1))+P[12+i*4]; hm[i][1]=q.home[i][1]+P[14+i*4]; }
     steps(a,dt,G); const mv=soft(v/a.s,.02,q.gait[0].v*.8), run=clamp(a.g-1,0,1), ph=a.ph*tau, S=a.sp1;
     // ground under fore and hind feet: height and slope of the body
     const F=a.feet, yf=(F[0].y-F[0].up+F[1].y-F[1].up)/2, yh=(F[2].y-F[2].up+F[3].y-F[3].up)/2, yl=(F[0].y-F[0].up+F[2].y-F[2].up)/2, yr=(F[1].y-F[1].up+F[3].y-F[3].up)/2, base=a.home_=q.home[0][1]-q.home[2][1], wide=q.home[0][0]*2; if(a.gy==null){ a.gy=a.y=floorAt(a,a.x,a.z); S.pt.x=S.rl.x=0; }
     const gy=a.surf?0:Math.min(yf,yh)*.35+(yf+yh)*.325; a.y=near(a.y,gy,14,dt); const slope=S.pt.to(a.surf?0:clamp(-Math.atan2(yf-yh,base*a.s),-.6,.6),0,dt), lean=S.rl.to(clamp(Math.atan2(yl-yr,wide*a.s)*.5,-.3,.3)-clamp(angDiff(a.lastH,a.h)/Math.max(dt,.004)*v*.035,-.22,.22)*mv,0,dt), acc=clamp((a.v-a.lastV)/Math.max(dt,.004),-14,14), yaw=clamp(angDiff(a.lastH,a.h)/Math.max(dt,.004),-7,7); a.lastV=a.v; a.lastH=a.h;
     const bob=mv*q.size*(mix(mix(.011*Math.cos(2*ph+.6),.034*Math.cos(2*ph+1.0),clamp(a.g,0,1)),.085*Math.cos(ph+2.4),run)-.018*clamp(a.g,0,1)-(q.low||0)*mv/q.size), rock=mv*mix(.012*Math.sin(2*ph),.048*Math.sin(ph+1.3),run)+acc*.006, br=Math.sin(now*.001*(a.resting?1.5:2.6+mv*6)+a.seed*9), fs=Math.sin(ph+.5), flex=mv*run*(q.bound?.20:.14)*(fs<0?fs*.5:fs);
-    frameOf(a,q.hy+P[0]+bob+S.py.to(0,0,dt),P[1]+slope+rock,P[2]+lean+mv*(1-run)*.018*Math.sin(ph)); if(!draw) return; a.I.copy(a.M).invert();
+    const aim=a.am=near(a.am||0,clamp(a.aim||0,-1.1,1.1),7,dt), bend=a.bd=near(a.bd||0,clamp((a.w||0)*.17+aim*.20,-.46,.46),8,dt), bq=(now-(a.barkT||-1e9))/(a.barkL||190), bk=bq<1?Math.sin(Math.PI*Math.pow(bq,.55)):0, tuck=a.tk=near(a.tk||0,a.tuck||0,6,dt), pup=a.pup?1:0, h0=a.h; a.h-=bend*.5;
+    frameOf(a,q.hy*(1-.17*pup)+P[0]+bob-.012*bk-.05*tuck+S.py.to(0,0,dt),P[1]+slope+rock-.055*bk,P[2]+lean+mv*(1-run)*.018*Math.sin(ph)); a.h=h0; if(!draw) return; a.I.copy(a.M).invert();
     // back, neck and head
-    for(let i=0;i<12;i++) W[i]=0; W[0]=W[5]=W[10]=1; const sway=mv*(1-run)*.055*Math.sin(ph+.8), sd=P[11], turnB=clamp(yaw*.06,-.25,.25)*mv; look(a,sp,q.size*1.25,dt,1.25,.7);
-    turn(sp,I.sp1,P[3]*.8+flex*1.1,sd*.8+sway+turnB,0); turn(sp,I.sp2,P[3]+flex*.9+br*q.breath/q.size*.5,sd*.9+turnB,0); turn(sp,I.chest,P[3]*.8+flex*.5-br*q.breath/q.size*.5,sd*.8-sway*1.6+turnB,0);
-    const nod=mv*(1-run)*.045*Math.sin(2*ph+.4), lk=P[10]>.5||a.awake?1:0, ly=a.ly*lk, lp=(a.lp-(P[1]+slope)*.75*(P[10]>.5?1:0))*(a.look?1:0)*lk, lev=a.look||P[10]<.5?0:-(P[1]+slope+rock)*.3; turn(sp,I.nk1,P[4]+nod-rock*.5+lp*.25+lev,ly*.30+sd*.5,0); turn(sp,I.nk2,P[5]-nod*.5+lp*.25+lev,ly*.32+sd*.4,0); turn(sp,I.head,P[6]-flex*.5+lp*.5+lev,ly*.38+sd*.3,(a.tiltHead||0)*.3+(a.shake||0)*Math.sin(now*.045)*.5); turn(sp,I.jaw,P[9]+(a.pant||0)*(.16+.05*Math.sin(now*.03)));
+    for(let i=0;i<12;i++) W[i]=0; W[0]=W[5]=W[10]=1; const sway=mv*(1-run)*.055*Math.sin(ph+.8), sd=P[11], turnB=a.w!=null?bend*.36:clamp(yaw*.06,-.25,.25)*mv; look(a,sp,q.size*1.25,dt,1.25,.7);
+    if(pup){ grow=1.14; long=.84; } turn(sp,I.sp1,P[3]*.8+flex*1.1,sd*.8+sway+turnB,0); grow=long=1; turn(sp,I.sp2,P[3]+flex*.9+br*q.breath/q.size*.5,sd*.9+turnB,0); turn(sp,I.chest,P[3]*.8+flex*.5-br*q.breath/q.size*.5,sd*.8-sway*1.6+turnB,0);
+    const nod=mv*(1-run)*.045*Math.sin(2*ph+.4), lk=P[10]>.5||a.awake?1:0, ly=a.ly*lk+(a.look?0:aim*.9)*(P[10]>.5?1:0), lp=(a.lp-(P[1]+slope)*.75*(P[10]>.5?1:0))*(a.look?1:0)*lk, lev=a.look||P[10]<.5?0:-(P[1]+slope+rock)*.3; if(pup) grow=.80; turn(sp,I.nk1,P[4]-.10*bk+.22*tuck+nod-rock*.5+lp*.25+lev,ly*.30+sd*.5,0); grow=1; turn(sp,I.nk2,P[5]-.14*bk-nod*.5+lp*.25+lev,ly*.32+sd*.4,0); if(pup){ grow=1.62; long=.80; } turn(sp,I.head,P[6]-.10*bk-flex*.5+lp*.5+lev,ly*.38+sd*.3,(a.tiltHead||0)*.3+(a.shake||0)*Math.sin(now*.045)*.5); grow=long=1; turn(sp,I.jaw,P[9]+.66*bk+(a.pant||0)*(.16+.05*Math.sin(now*.03)));
     // ears: springs that lag behind the head; a fold for the soft-eared ones
     const e=S.e.to(q.ear[0]*mv*clamp(a.g,0,2)+(a.earBack||0),-acc*.9+Math.sin(2*ph)*mv*26,dt), tw=(a.earFlick||0)*Math.sin(now*.05); turn(sp,I.earL,-e,0,-.10*(a.earBack||0)+tw); turn(sp,I.earR,-e,0,.10*(a.earBack||0));
     // tail: lift, curl and wag, with each piece a little later than the one before
-    const wag=(a.wag||0), wt=now*.001*(5.5+6*wag)*tau*.42, up=S.tx.to((q.tail[0]+P[7]*(sp.name==='squirrel'?1:-1)*1)*(1),acc*1.2+bob*-60/q.size*.3,dt), sw=S.ty.to(0,-yaw*9,dt), sw2=S.ty2.to(sw,-yaw*6,dt), cu=q.tail[1]+P[8], fl=a.flick||0;
+    const wag=(a.wag||0), wt=now*.001*(5.5+6*wag)*tau*.42, up=S.tx.to((q.tail[0]+P[7]*(sp.name==='squirrel'?1:-1)-1.35*tuck+.16*(a.up||0)),acc*1.2+bob*-60/q.size*.3,dt), sw=S.ty.to(0,-yaw*9,dt), sw2=S.ty2.to(sw,-yaw*6,dt), cu=q.tail[1]+P[8]-1.25*tuck-(pup?.55:0), fl=a.flick||0;
     if(sp.name==='squirrel'){ const t0=q.tail[0]*0, lift=P[7]-.10*mv, ripple=mv*.28; for(let i=0;i<5;i++) turn(sp,I['t'+(i+1)],(i===0?lift+up*0:P[8]*(i<3?1:-1.6))-fl*.5*Math.sin(now*.028-i*.9)+ripple*Math.sin(ph-i*.9)*(i?1:.5),(i?sw2:sw)*.3,0); }
-    else for(let i=0;i<5;i++) turn(sp,I['t'+(i+1)],(i===0?up:sp.name==='dog'?cu:(i<3?-.16:.34)+(P[8])*.3)*(sp.name==='dog'||i?1:-1)*(1)+0,wag*.34*Math.sin(wt-i*.5)+(i<2?sw:sw2)*(.25+.1*i)*(sp.name==='leopard'?1.3:.6)+(sp.name==='leopard'?.13*Math.sin(now*.0011-i*.8+a.seed*5):0)-sd*.9,0);
+    else for(let i=0;i<5;i++,grow=1){ if(pup&&!i) grow=.66; turn(sp,I['t'+(i+1)],(i===0?up:sp.name==='dog'?cu:(i<3?-.16:.34)+(P[8])*.3)*(sp.name==='dog'||i?1:-1)*(1)+0,wag*.34*Math.sin(wt-i*.5)+(i<2?sw:sw2)*(.25+.1*i)*(sp.name==='leopard'?1.3:.6)+(sp.name==='leopard'?.13*Math.sin(now*.0011-i*.8+a.seed*5):0)-sd*.9,0); }
     // legs
     for(let i=0;i<4;i++){ const f=F[i], fore=i<2, L=q.legs[i], R=sp.head[L[3]], j=12+i*4, pl=P[10]; if(fore){ const sb=i===0?I.scaL:I.scaR, u=f.w; turn(sp,sb,mv*(f.w<1?mix(-.16,.16,f.w):mix(.16,-.16,soft(f.w-1,0,1)))*(1+.5*run)); at(sb,sp.head[L[0]],HP); } else at(0,sp.head[L[0]],HP);
       inv(a,f.x,f.y+R[1]*a.s,f.z,TG); let ft=P[j+3], toe=0; if(pl>.02){ const u=f.w; if(u<1){ const r=Math.max(0,(u-.62)/.38)*mv; ft+=r*r*(fore?.75:.80); TG[1]+=r*r*q.size*.035; toe=-r*r*.15-(a.surf?0:P[1]+slope); } else { const q1=u-1; ft+=mv*(fore?mix(.95,-.15,soft(q1,.15,.95))*1.15:mix(.95,-.05,soft(q1,.1,.9))); toe=ft*.65; } if(P[j+1]) TG[1]+=P[j+1]; }

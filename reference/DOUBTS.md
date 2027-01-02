@@ -70,5 +70,7 @@ Everything about the real campus that is still a guess in the game. Answer in an
 46. **Dogs**: which coats are common, and do some halls have dogs that everybody knows? Now tan 42 %, black 20 %, white with brown 22 %, brindle 16 %.
 47. **Leopard**: where was it seen? Now only in the four woods of the map, in the cold and the hot season, mostly in the early morning, evening and at night.
 48. **Peafowl at night**: where do they sleep? Now in the forks of trees, or on a flat roof when no tree is near.
-49. **Numbers**: too many or too few dogs, peacocks or birds? They are one line each (`WANT`) in `js/explore/fauna-life.js`.
+49. **Numbers**: are there enough dogs and squirrels? Peacocks and birds are fine (Aman). They are one line each (`WANT`) in `js/explore/fauna-life.js`.
 50. **Dogs in corridors**: do they also lie on upper floors or inside the messes? Now only in covered corridors and verandahs on the ground.
+51. **Barking and chases**: too much or too little? Now almost quiet by day; at night a distant volley and answers about once a minute, and a quarrel or play every 1 to 3 minutes. At most one chase in 45 seconds.
+52. **Puppies**: in which months, and where do the mothers keep them? Now 2 to 4 puppies; about 4 of 10 areas of 120 m have a family in winter, 2 in autumn, 1 in the other seasons. The place changes every 2 weeks.

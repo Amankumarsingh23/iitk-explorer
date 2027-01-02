@@ -109,6 +109,8 @@ TREES = {                                                          # trees and h
 }
 ANIMALS = {                                                        # animals, held still or in one movement: --views animals
     'dogsleep': dict(at=(-388.9, 427.6), to=(-387.5, 425.2), pitch=-.5, pin="[['dog',-387.6,425.6,{act:'side',pose:'side',h:1.2}],['dog',-387.3,428.2,{act:'curl',pose:'curl',h:.2,coat:2}]]"),
+    'puppies':  dict(at=(-328.3, 480.8), to=(-326.4, 478.9), pitch=-.42, pin="[['dog',-326.2,478.6,{pose:'stand',h:.6}],['dog',-326.9,479.3,{pup:true,s:.42,soft:1,h:1.2}],['dog',-326.5,479.7,{pup:true,s:.40,soft:1,coat:2,pose:'bow',h:-2}],['dog',-327.3,479.0,{pup:true,s:.44,soft:1,coat:1,pose:'sit',h:-.6}]]"),
+    'quarrel':  dict(at=(-329, 481.3), to=(-326.4, 478.9), pitch=-.26, pin="[['dog',-326.8,478.6,{pose:'rear',h:.95}],['dog',-326.2,479.0,{pose:'threat',h:-2.2,coat:2}]]"),
     'dogtrot':  dict(at=(-328.6, 481), to=(-326.4, 478.9), pitch=-.36, pin="[['dog',-326.4,478.9,{v:2.4,h:-2.4,coat:3,loop:1}]]"),
     'peacock':  dict(at=(-328, 480.9), to=(-325, 478.5), pitch=-.30, pin="[['peacock',-325.5,478.6,{h:.6,pose:'scan',trainK:1}],['peahen',-323.5,480.2,{h:2.2,pose:'peck'}]]"),
     'display':  dict(at=(-330, 482), to=(-325, 478.5), pitch=-.06, season='monsoon', pin="[['peacock',-325.5,478.6,{h:-.95,pose:'display',display:true,trainK:1,shiver:1}],['peahen',-323.9,481,{h:-2,pose:'alert'}]]"),
