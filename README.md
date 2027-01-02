@@ -132,6 +132,8 @@ used from any other file.
 | `js/explore/fauna.js` | The animals: bodies, fur and feathers, skeletons and movement. |
 | `js/explore/fauna-life.js` | Where the animals live and what they do. |
 | `js/explore/mess.js` | The mess of every hall from the inside, and the canteens. |
+| `js/explore/hall-ways.js` | Where people walk inside the halls: block corridors, covered corridors, mess. |
+| `tools/hall_ways.py` | Finds and checks the ways that join corridors, messes and paths. |
 | `js/explore/mess-life.js` | The people who eat there, and the meal times. |
 | `js/explore/guests.js` | Cats, monkeys, the kingfisher, and dogs hoping for food. |
 | `js/explore/small-life.js` | Butterflies, insects, nests, shoes, frogs, flood water and other small signs of life. |

@@ -82,3 +82,4 @@ Everything about the real campus that is still a guess in the game. Answer in an
 56. **Flooded halls**: which ones get water in the yard? Now Halls 2, 3, 5, 7, 10 and 13, up to 10 cm, only after long heavy rain.
 57. **Monkeys**: how often, and in which halls? Now a troop of 2 to 4, by day, with a chance of about 1 in 20 each minute.
 58. **Nests, shoes and owls**: on which trees do you see nests? Shoes stand at about 4 of 10 doors in Hall 1, the only hall with open corridors to walk in. A small owl sits on some hall walls at night.
+59. **Ways to the mess**: in Halls 4, 7, 10 to 14 the map shows no corridor up to the mess door, so people cross open ground. Where do they really walk? And from which side does one enter the mess of Girls Hall 1? No corridor or path leads to it on the map, so only people from nearby come.

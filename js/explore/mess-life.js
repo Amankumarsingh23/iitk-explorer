@@ -21,11 +21,13 @@ const messLife=(()=>{ const N=MESSN, ROW0=188, r=rng(4242), f=(a,b)=>a+(b-a)*r()
     const D0=M.doors[0], D1=M.doors[1]||D0, n={M,path,ok,id}; n.in=yield* field(...D0.in); n.out=D1===D0?n.in:yield* field(...D1.in); n.line=yield* field(...M.line[Math.min(M.line.length-1,8)]); n.after=yield* field(...M.after); n.wash=M.wash?yield* field(...M.wash.spots[2]):n.out;
     // where they come from and go to: reachable places outside, 15 to 30 m along the way, in different directions
     const far=[...n.in.last].filter(i=>!pip(...at(i),M.o)), L=far.slice(Math.floor(far.length*.55)).map(at), ends=[]; for(let k=0;k<400&&ends.length<14&&L.length;k++){ const p=L[(hash2(k,77)*L.length)|0]; if(hyp(p[0]-D0.x,p[1]-D0.z)<9||ends.some(q=>hyp(q[0]-p[0],q[1]-p[1])<7)) continue; ends.push(p); } yield;
-    n.ends=[]; for(const p of ends){ const a=path(n.in,...p), b=path(n.out,...p); if(a&&b) n.ends.push({p,in:a,out:b.reverse()}); yield; } M.nav=n; return n; }
+    n.ends=[]; for(const p of ends){ const a=path(n.in,...p), b=path(n.out,...p); if(a&&b) n.ends.push({p,in:a,out:b.reverse()}); yield; }
+    // and the long way: out of the corridors of the blocks, along the covered corridor to the mess, and back (js/explore/hall-ways.js)
+    n.far=[]; for(const w of hallWays.routes(M)){ const q=w.pts.at(-1), a=path(n.in,...q), b=path(n.out,...q); if(a&&b) n.far.push({p:w.pts[0],in:[...w.pts.slice(0,-1),...a],out:[...b.reverse(),...w.pts.slice(0,-1).reverse()]}); yield; } M.nav=n; return n; }
 
   /* ---- one visit ---- */
   const go=(a,path,then)=>{ a.path=path; a.i=1; a.then=then; }, side=a=>{ a.o=((a.row*37)%11-5)*.05; };
-  const pickEnd=(n,hide)=>{ const l=n.ends.filter(e=>!hide||!seen(...e.p)||hyp(e.p[0]-you.x,e.p[1]-you.z)>55); return l.length?l[(r()*l.length)|0]:null; };
+  const pickEnd=(n,hide)=>{ const l=(n.far.length&&(!n.ends.length||r()<.6)?n.far:n.ends).filter(e=>!hide||!seen(...e.p)||hyp(e.p[0]-you.x,e.p[1]-you.z)>55); return l.length?l[(r()*l.length)|0]:null; };
   const queue=[], stations=[null,null,null,null];
   function arrive(n,inside){ const e=pickEnd(n,!inside); if(!e) return; const a=person(...e.p); if(!a) return; a.st='come'; go(a,e.in,()=>toLine(a)); side(a); if(inside){ const k=1+((r()*(e.in.length-1))|0); a.i=k; [a.x,a.z]=e.in[k-1]; } return a; }
   function toLine(a){ a.st='line'; queue.push(a); a.path=null; const w=cur.nav.path(cur.nav.line,a.x,a.z); if(w) go(a,w,()=>{ a.path=null; }); }
