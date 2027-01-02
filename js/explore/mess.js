@@ -127,8 +127,8 @@ const mess=(()=>{ const TOP=.14, CEIL=3.85, list=[], shops=[], segs=[], posts=[]
   for(const M of list) shell(M);
   const ringD=(M,x,z)=>pip(x,z,M.o)?0:M.E.reduce((d,e)=>Math.min(d,toSeg(x,z,e.p,e.q)),1e9);
   return { list, shops, segs, posts, opens, open:openTo, TOP, CEIL, lampU, group, ringD, mats:{inM,litM,plain,lampM}, build:inside, buildShop:shop,
-    y(x,z){ if(!group.visible) return 0; for(const M of list) if(!M.shut&&Math.abs(M.cx-x)<M.R&&Math.abs(M.cz-z)<M.R&&pip(x,z,M.o)) return TOP; return 0; },
-    at(x,z){ return list.find(M=>!M.shut&&Math.abs(M.cx-x)<M.R&&Math.abs(M.cz-z)<M.R&&pip(x,z,M.o))||null; },
+    y(x,z){ if(!group.visible) return 0; for(const M of list) if(!M.shut&&Math.abs(M.cx-x)<M.R+12&&Math.abs(M.cz-z)<M.R+12&&pip(x,z,M.o)) return TOP; return 0; },
+    at(x,z){ return list.find(M=>!M.shut&&Math.abs(M.cx-x)<M.R+12&&Math.abs(M.cz-z)<M.R+12&&pip(x,z,M.o))||null; },
     shopAt:(x,z,d=3)=>shops.some(S=>!S.none&&Math.abs(S.x-x)<12&&Math.abs(S.z-z)<12&&(a=>Math.abs(a[0])<4.1&&a[1]>-.5&&a[1]<7)([(x-S.at(0,0)[0])*S.e.u[0]+(z-S.at(0,0)[1])*S.e.u[1],(x-S.at(0,0)[0])*S.e.n[0]+(z-S.at(0,0)[1])*S.e.n[1]])),
     show(on){ group.visible=on; }, step(x,z){ for(const M of list){ const d=hyp(M.cx-x,M.cz-z); for(const m of M.outer) m.visible=d<700; if(d<M.R+75&&!M.inner) inside(M); if(M.inner) for(const m of M.inner) m.visible=d<M.R+60; } for(const S of shops){ const d=hyp(S.x-x,S.z-z); if(d<150&&!S.own) shop(S); if(S.own) for(const m of S.own) m.visible=d<170; } } };
 })();

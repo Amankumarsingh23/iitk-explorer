@@ -74,6 +74,7 @@ function recycle(list,net,R,maxN){ const T=controls.target; let n=0;
     const s0=sample(a); if(Math.hypot(s0.x-T.x,s0.z-T.z)<R) continue;
     for(let tr=0;tr<16;tr++){ const pi=(LR()*net.polys.length)|0, q=net.polys[pi];
       if(!q.foot && LR()>q.wt/q.len/3.2) continue;
+      if(q.hall && LR()>q.len/(net===bikeNet?600:110)) continue;      // the ways inside the halls are many short pieces: not everybody goes there
       const b={net,pi,s:LR()*q.len,dir:LR()<.5?1:-1,seg:0}; const s1=sample(b);
       if(Math.hypot(s1.x-T.x,s1.z-T.z)>R*0.92) continue;
       _cp.set(s1.x,1.2,s1.z); if(tr<12 && _fr.containsPoint(_cp)) continue;
