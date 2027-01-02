@@ -116,6 +116,11 @@ Photos of both gates of Hall 1, the long front, a corridor, the courtyard, the s
 - Dustbins: Aman wants them in every corridor corner of each hall, and along the roads at corners or every 200 m, so that the campus looks clean. In the game: one at each end of every hall corridor, on every floor that can be seen; halls whose corridors are inside have them at the ends of the blocks. Beside the roads a green and a blue one in a steel frame, never more than about 200 m apart.
 - Only what was seen or told above is known. Places, numbers and colours are guesses (see `DOUBTS.md`, 30 to 37).
 
+## People and guards
+- In the game: `js/explore/wardrobe.js` (who everybody is and what they wear), `js/explore/people.js` (body, movement), `js/explore/guards.js` (SIS guards), walk mode only. `js/explore/lineup.js` is only for development (`?people=1`).
+- Clothes follow the season, the hour and the rain at the moment somebody appears, out of sight. Plain clothes, no names or logos.
+- One or two guards at each guard room, day and night, never on the path. Uniform, cap and places are guesses (see `DOUBTS.md`, 43 and 44).
+
 ## Animals
 - Aman (2027-01-02): dogs are everywhere, in the halls and colony, corridors, near the messes and on the roads, and are the most common. Peacocks are very common too, about 40 for every 100 dogs: near trees, most of all early in the morning, also at noon and in the evening, and they fly off when people come close. A leopard comes very rarely, only to forest-like parts far from people, in very cold or very hot weather.
 - In the game: walk mode only. About 9 dogs and 2 to 5 peafowl within about 80 m of you, 4 squirrels, 7 to 14 small birds, 1 to 3 egrets and 2 or 3 kites; about 60 % of that on phones. At night only dogs and roosting peafowl stay.

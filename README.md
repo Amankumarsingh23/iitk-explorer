@@ -137,7 +137,10 @@ used from any other file.
 | `js/explore/solid.js` | What you can't walk through: walls, fences, trees, lamp posts, parked cars. |
 | `js/explore/sky.js` | Clouds, fog, winter morning mist and warm low sun at street level. |
 | `js/explore/sound.js` | Wind, leaves, rain, crickets, birds and footsteps, all generated in code. |
+| `js/explore/wardrobe.js` | Who each person is: body, face, hair and clothes for the season, hour and rain. |
 | `js/explore/people.js` | Students walking, chatting and cycling, and the parked cycles. |
+| `js/explore/guards.js` | The SIS guards at the gates. |
+| `js/explore/lineup.js` | Development only: 16 people side by side (`?people=1`). |
 | `js/explore/cars.js` | The shape of a parked car. |
 | `js/explore/game.js` | You: moving, cycling, the camera, places to find and the start screen. |
 | `js/explore/hud.js` | Mouse look, minimap, and hiding labels behind buildings. |

@@ -13,7 +13,7 @@ One task at a time. Each task is done in the work chat, its report goes back to 
 | 3 | Walls and windows | Done | 46.0 fps at k 0.75 (before: 43.8). Without the 60 fps limit, k 1: 96.9 (before: 74.7), 18 views, charger in | Triangles per frame 1.79 million to 0.66 million: map meshes drawn in tiles (`js/explore/tiles.js`), lighter grass and far people. Blocks of Hall 1 with corridors: `js/explore/hall-blocks.js` (Halls 2 and 5 wait for photos). Other walls, glass and boundary walls: `js/explore/surfaces.js`. Test: `--views main,walls`. In normal play the graphics chip lowers its own speed, so fps stays under 50; compare versions only with the charger in |
 | 4 | Building details | Done | 46.4 fps at k 0.75 (before: 45.7). Without the 60 fps limit, k 1: 90.0 (before: 89.1, the same within the noise), 8 heavy views, 5 runs each, charger in | Small things on walls, corridors, balconies and roofs, with Wi-Fi points and LAN: `js/explore/lived.js`, walk mode only. Hall 1 door colours: `js/explore/hall-blocks.js`. Dustbins in the hall corridors and along the roads (Aman). At most 56,000 triangles and 35 draw calls more anywhere on the campus. Test: `--views main,walls`. Places and numbers are guesses: `reference/DOUBTS.md` 30 to 37 |
 | 5 | Trees, plants and hall gardens | Done, waiting for Aman's corrections | 47.1 fps at k 0.75 (before: 44.1). Without the 60 fps limit, k 1: 92.0 (before: 90.7, the same within the noise), 15 views, charger in | Triangles per frame 681,000 to 498,000. Nine kinds of trees by place, two shapes each, and flat pictures of them in the distance: `js/explore/flora.js`. Gardens, flower beds and bougainvillea at Halls 1 to 5, 7 to 14 and Girls Halls 1 and 6: `js/explore/gardens.js`. Walk mode only, the map is the same pixel for pixel. Test: `--views main,garden`. Places of the gardens are guesses |
-| 6 | People | Waiting | | |
+| 6 | People | Done | No measurable change: about 40 fps before and after without the 60 fps limit, k 1, on battery (runs vary a lot, measure again with the charger in) | Made by Rohan, finished and joined with Task 5 on 2027-01-02. Each person keeps one look, a row in `js/explore/wardrobe.js`; bodies, clothes and walk in `js/explore/people.js`; 33 guards in `js/explore/guards.js`. About 10,000 to 15,000 more triangles per frame. Line-up: open with `?people=1`, or `python tools/people.py --out name --same`. Views: `--views people` |
 | 7 | Animals, birds and camera | Done, waiting for Aman's corrections | Not measured on the laptop yet (built on a computer without a graphics card). Please run `python tools/views.py --out after --views main,animals`, normal and `--uncapped` | Dogs, peafowl, squirrels, crows, mynas, pigeons, parakeets, egrets, kites and a very rare leopard. Models: `tools/fauna.py`, `assets/fauna/` (2 MB). Bodies and movement: `js/explore/fauna.js`. Places and behaviour: `js/explore/fauna-life.js`. Camera: `js/explore/camera.js`. Look at each animal: `?fauna=1`. Up to 39,000 more triangles and 6 to 17 more draw calls in six normal views; about 0.1 to 0.2 ms of JavaScript when run in a row. Map not changed. Test: `--views animals` |
 | 8 | Campus life and street details | Waiting | | |
 | 9 | Rain, puddles and night | Waiting | | |
@@ -78,13 +78,15 @@ Numbers in brackets are ideas from `make_it_realistic.txt`. "Ours" marks what th
 - **Ours:** Indian student clothes (hoodies, kurtas, jeans, slippers), winter shawls and caps, umbrellas in rain, earphones, phones in hand.
 - **Done when:** from behind, at small size, it looks like a student, and no two nearby move alike.
 
-### 7. Camera and movement (84, 85, 83, 98)
+### 7. Animals, birds and camera (67, 69, 84, 85, 83, 98)
+- **From Aman (2027-01-02):** animals and birds must be realistic: real body shape, fur and feathers, a layered skeleton, secondary movement, natural behaviour.
+- **Kinds:** peafowl, campus dogs, palm squirrels, crows, mynas, pigeons, parakeets, egrets, black kites. Few and good, not many. Monkeys and nilgai also live on the campus, but come later if at all.
 - **Do:** a camera that follows with a little softness, slightly longer lens outdoors, lean in bends, small bumps, a light sense of speed on the cycle. No motion blur.
 - **Done when:** it feels held by a person and nobody feels sick.
 
 ### 8. Campus life and street details (53, 55, 59, 67, 97)
-- **Do:** signboards, benches, dustbins, bollards, drain covers, fences that are not perfect; a few moving autos, scooters and cars; birds that fly up when you come near.
-- **Ours:** peacocks on the lawns, campus dogs asleep near halls, a chai and shake counter with people around it, cycle stands with sheds.
+- **Do:** signboards, benches, dustbins, bollards, drain covers, fences that are not perfect; a few moving autos, scooters and cars.
+- **Ours:** a chai and shake counter with people around it, cycle stands with sheds.
 - **Done when:** something moves in every still view.
 
 ### 9. Rain, puddles and night (9, 16, 17, 41, 73, 86)
