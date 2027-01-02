@@ -23,7 +23,7 @@ def pair(l, r):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='lineup'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--rows', default='front,side,back,walk,cycle')
     ap.add_argument('--hour', type=float, default=0); ap.add_argument('--weather', default=''); ap.add_argument('--season', default=''); ap.add_argument('--same', action='store_true')
-    ap.add_argument('--close', default='', help='also close pictures of these people, four at a time: 0,4,8,12'); ap.add_argument('--browser', default=''); ap.add_argument('--three', default=''); ap.add_argument('--frames', type=int, default=8); a = ap.parse_args()
+    ap.add_argument('--close', default='', help='also close pictures of these people, four at a time: 0,4,8,12'); ap.add_argument('--sport', action='store_true', help='the sixteen sport outfits instead of everyday clothes'); ap.add_argument('--strips', default='', help='eight moments of an action: BOWL,DRIVE,HIGH,SPIKE,SHOOT, with :who and :turn as in BOWL:4:0'); ap.add_argument('--browser', default=''); ap.add_argument('--three', default=''); ap.add_argument('--frames', type=int, default=8); a = ap.parse_args()
     out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); errors = []
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
@@ -42,6 +42,10 @@ def main():
         if a.season: pg.evaluate('s=>__api.setSeason(s)', a.season)
         if a.hour: pg.evaluate('h=>__api.setTime(h)', a.hour)
         if a.weather: pg.evaluate('w=>__api.setWeather(w)', a.weather)
+        if a.sport: pg.evaluate('__people.sport(true)')
+        for q in [q for q in a.strips.split(',') if q]:
+            c, who, turn = (q.split(':') + ['3', '1.5708'])[:3]; pg.evaluate('([c,w,t])=>__people.strip(c,+w,+t)', [c, who, turn]); pg.evaluate(WAIT, a.frames); pg.screenshot(path=str(out / f'strip-{c}.png')); print('saved', out / f'strip-{c}.png', flush=True)
+        if a.strips: pg.evaluate("__people.show('front',0,16)")
         for row in a.rows.split(','):
             n = 4 if row == 'cycle' else 8; strips = []
             for i0 in range(0, 16, n):

@@ -3,7 +3,7 @@
 // The body and the face come from the person's number alone and never change. The clothes also depend on the season, the hour, the rain and the place
 // at the moment the person appears, and then stay as they are. No looks are linked to a hall, a branch or a job. Clothes are plain: no names, no logos.
 /* ================= EXPLORER · WHO IS WHO ================= */
-const wardrobe=(()=>{ const ROWS=256, COLS=16, data=new Float32Array(ROWS*COLS*4), tex=new THREE.DataTexture(data,COLS,ROWS,THREE.RGBAFormat,THREE.FloatType); tex.magFilter=tex.minFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
+const wardrobe=(()=>{ const ROWS=512, COLS=16, data=new Float32Array(ROWS*COLS*4), tex=new THREE.DataTexture(data,COLS,ROWS,THREE.RGBAFormat,THREE.FloatType); tex.magFilter=tex.minFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
   const hex=a=>a.map(C), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   /* ---- colours: everyday, a little faded ---- */
   const SKIN=hex(['#dcae88','#c4916a','#a9744f','#8d5a3b','#744631','#5c3726']);      // light to deep, mixed in between
@@ -22,7 +22,7 @@ const wardrobe=(()=>{ const ROWS=256, COLS=16, data=new Float32Array(ROWS*COLS*4
   const HAIRS={short:1,side:2,curly:3,longer:4,pony:5,bun:6,plait:7,open:8,crop:10};
   const tools=seed=>{ const r=rng(seed); r(); return {r,f:(a,b)=>a+(b-a)*r(),pick:a=>a[(r()*a.length)|0],ch:p=>r()<p,bell:()=>(r()+r()+r()+r()-2)/.577,of:(...w)=>{ let t=r()*w.reduce((s,q)=>s+q[1],0); for(const q of w){ t-=q[1]; if(t<=0) return q[0]; } return w[0][0]; }}; };
   /* ---- the body and the face: from the person's number alone ---- */
-  function bodyOf(seed){ const {r,f,pick,bell,of}=tools(seed), P={seed,fem:r()<.24?1:0,old:r()<.07?1:0};
+  function bodyOf(seed,sex){ const {r,f,pick,bell,of}=tools(seed), P={seed,fem:r()<.24?1:0,old:r()<.07?1:0}; if(sex!=null) P.fem=sex;      // sex: only where a place decides it (the girls' halls)
     P.H=P.fem?cl(1.585+.052*bell(),1.50,1.72):cl(1.715+.062*bell(),1.56,1.88);
     P.build=of(['slim',.30],['avg',.40],['fit',.15],['heavy',P.old?.35:.15]);
     const j=f(-.035,.035), hk=Math.pow(P.H/1.72,.35)*f(.98,1.02), s=(P.H-.285*hk)/1.46; P.legK=s*(1+j); P.torK=(1.46*s-.90*P.legK)/.56; P.headK=hk;      // height = legs + body + head, with longer or shorter legs
@@ -87,6 +87,25 @@ const wardrobe=(()=>{ const ROWS=256, COLS=16, data=new Float32Array(ROWS*COLS*4
   function guard(seed,ctx={}){ const P=bodyOf(seed), {pick,ch}=tools(seed^0x2545f491), cold=ctx.season==='winter', navy=C('#1f2533'); P.old=0; P.glasses=ch(.15)?1:0; if(P.H<1.56){ P.legK*=1.04; P.torK*=1.04; }
     P.o={kind:cold?'jacket':'shirt',leg:'chino',top:cold?C('#3a424c'):C('#9fa9b3'),bottom:navy,acc:INNER[0],shoe:C('#17181b'),bag:BAG[0],hat:P.turban||navy,extra:EXTRA[0],extra2:BROLLY[0],pat:cold?4:6,legPat:0,sleeve:cold||ctx.season==='autumn'?.88:1.17,topHem:cold?.80:.94,legHem:.09,topLoose:cold?.14:.05,botLoose:.08,skirt:0,neck:1,headwear:P.turban?2:ch(.5)?1:3,foot:0,bagMode:0,carry:0,umbrella:ctx.gate?1:0,bagSize:1};
     P.hairNow=P.turban?'crop':['pony','plait','open','longer'].includes(P.hair)?(P.fem?'bun':'crop'):'crop'; P.gait=[1,1,-.3,1]; return P; }
+  /* ---- sport ----
+     One plain jersey colour per hall, worn by about half the players of a hall game, with a number on the back. THE COLOURS ARE GUESSES: correct them here.
+     No hall names, no crests. At the stadium nobody wears a hall jersey: they wear the clothes of their sport. */
+  const HALL_JERSEY={'Hall 1':'#7a2229','Hall 2':'#1f4f8a','Hall 3':'#2f6a3f','Hall 4':'#c9a227','Hall 5':'#5a2a7a','Hall 7':'#c8602c','Hall 8':'#1f6a6a','Hall 9':'#8a1f4a','Hall 10':'#34507a','Hall 11':'#3a3d44','Hall 12':'#2f7a78','Hall 13':'#a83a2e','Girls Hall 1':'#b5465a','Girls Hall 6':'#4a3a7a'};
+  const TEAM=hex(['#1f4f8a','#c8a227','#2f6a3f','#a83a2e','#d8d2c2','#3a3d44','#5a2a7a','#c8602c']), RUN=hex(['#c8402c','#2f5fb8','#e6e3da','#1c1d21','#c9a227','#2f7a78','#8d9097']);
+  // what: hall (o.hall, o.jersey true or false) · cricket (o.team 0 or 1, o.role bat, keep or field) · umpire · bball (o.team) · runner · football (o.team, o.role keep) · hockey (o.team) · tennis · badminton · volley (o.hall)
+  function sport(seed,what,o={}){ const P=bodyOf(seed,o.fem), {f,pick,ch,of}=tools(seed^0x1b873593), white=C('#e6e3da'), black=C('#1c1d21'); P.old=0; P.turban=null; if(P.build==='heavy'&&ch(.6)){ P.build='avg'; P.girth=f(.98,1.08); P.limb=1; }
+    const num=1+((seed>>>2)%98), O=P.o={kind:'tee',leg:'shorts',top:white,bottom:black,acc:white,shoe:pick(SNEAK),bag:BAG[0],hat:black,extra:EXTRA[0],pat:0,legPat:0,sleeve:1.21,topHem:.84,legHem:.50,topLoose:.07,botLoose:.18,skirt:0,neck:0,headwear:0,foot:0,bagMode:0,carry:0,umbrella:0,bagSize:1};
+    const jersey=(c,ink=white)=>{ O.top=c; O.acc=ink; O.pat=7+num*.004; }, shorts=c=>{ O.bottom=c; O.legHem=f(.50,.56); O.botLoose=.2; }, track=c=>{ O.bottom=c; O.legHem=.10; O.botLoose=.16; if(ch(.5)) O.legPat=1; };
+    if(what==='hall'||what==='volley'){ const hc=HALL_JERSEY[o.hall]; if(hc&&o.jersey) jersey(C(hc)); else { O.top=pick(PLAIN); if(ch(.1)){ O.pat=2; O.acc=pick(PLAIN); } } ch(.55)?shorts(pick(SHORT)):track(pick(TRACK)); O.foot=what==='volley'?0:of([0,.6],[2,.4]); if(O.foot) O.shoe=pick(STRAP); }      // students after class, not a team
+    else if(what==='cricket'){ const c=TEAM[o.team?1:0]; jersey(c,o.team?black:white); O.bottom=c.clone().multiplyScalar(.82); O.legHem=.09; O.botLoose=.1; O.leg='chino'; O.neck=1; O.headwear=1; O.hat=c.clone().multiplyScalar(.7); O.shoe=white; if(o.role==='bat'||o.role==='keep'){ O.legPat=3; if(o.role==='bat'){ O.headwear=5; O.carry=5; } } }
+    else if(what==='umpire'){ O.top=white; O.pat=6; O.neck=1; O.sleeve=1.17; O.bottom=black; O.legHem=.09; O.botLoose=.09; O.leg='chino'; O.headwear=1; O.hat=white; O.topHem=.94; O.topLoose=.05; }
+    else if(what==='bball'){ jersey(TEAM[o.team?3:4],o.team?white:black); O.sleeve=1.45; O.topLoose=.09; shorts(O.top.clone().multiplyScalar(.85)); O.legHem=.50; }
+    else if(what==='runner'){ O.top=pick(RUN); O.sleeve=ch(.3)?1.45:1.21; O.topLoose=.05; ch(.6)?shorts(pick(SHORT)):track(pick(TRACK)); }
+    else if(what==='football'||what==='hockey'){ const c=o.role==='keep'?C('#c9d227'):TEAM[o.team?(what==='football'?7:2):(what==='football'?0:5)]; jersey(c,o.role==='keep'?black:white); if(o.role==='keep') O.sleeve=.88; shorts(o.team?white:black); O.legPat=4; if(what==='hockey') O.carry=7; }
+    else if(what==='tennis'){ O.top=pick(hex(['#e6e3da','#9db4cc','#d8d2c2'])); O.pat=6; O.neck=1; O.sleeve=1.19; shorts(pick(hex(['#e6e3da','#2a3148','#1d1f25']))); O.carry=6; }
+    else if(what==='badminton'){ O.top=pick(RUN); shorts(pick(SHORT)); O.carry=6; }
+    if(P.fem&&!O.legPat&&O.legHem>.3&&ch(.6)) track(pick(TRACK));      // fewer shorts among the women (a guess)
+    P.glasses=P.glasses&&ch(.4)?1:0; P.hairNow=O.headwear?(['pony','plait'].includes(P.hair)?P.hair:P.fem?'pony':'crop'):P.fem?(P.hair==='open'||P.hair==='longer'?'pony':P.hair):P.hair; P.num=num; return P; }
   /* ---- one row of the texture ----
      0 skin · woman's shape    1 top · pattern          2 legs · where they end     3 hair · style
      4 shoes · kind            5 bag · how it is worn   6 second colour · sleeve end 7 headwear · which
@@ -100,5 +119,5 @@ const wardrobe=(()=>{ const ROWS=256, COLS=16, data=new Float32Array(ROWS*COLS*4
   const sig=row=>{ let h=0; for(let i=row*COLS*4;i<(row+1)*COLS*4;i++) h=(Math.imul(h,31)+Math.round(data[i]*4096))|0; return h; };      // a number that stands for the whole look
   // hip height on a cycle: the saddle comes down for short legs, so that every rider reaches the pedals (the same sum as in the shader)
   const rideHip=legK=>Math.min(.98,.21+Math.sqrt(Math.max(.01,(.79*legK)**2-.029)));
-  return {tex,ROWS,COLS,person,you,guard,write,sig,rideHip,bodyOf,dress};
+  return {tex,ROWS,COLS,person,you,guard,sport,HALL_JERSEY,write,sig,rideHip,bodyOf,dress};
 })();
