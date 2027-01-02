@@ -1,8 +1,8 @@
 // Explorer: what stands at the gates, for walk mode only. Hall 1's front as on Aman's photos 10 to 13: brick pillars with lamps, iron gates and railings, the SIS guard room,
-// the round garden, the canteen, and the hall office on the way to the mess. And an SIS room at every other open gate of the halls and the academic area (Aman).
+// the lamp of the round garden, the canteen, and the hall office on the way to the mess. And an SIS room at every other open gate of the halls and the academic area (Aman).
 // The canteen and the office keep the outline and the height they have on the map. The map view does not change.
 /* ================= EXPLORER · GATES AND HALL 1 FRONT ================= */
-const gateWork=(()=>{ const segs=[], group=new THREE.Group(), parts=[], cycles=[], garden=[], opens=[]; group.visible=false;
+const gateWork=(()=>{ const segs=[], group=new THREE.Group(), parts=[], cycles=[], opens=[]; group.visible=false;
   const BR=C('#b5482e'), CREAM=C('#d9cfae'), GREY=C('#8f8c84'), SLAB=C('#a9a497'), IRON=C('#3a2a22'), STEEL=C('#9aa0a2'), BLACK=C('#15171a'), DARK=C('#20282f'), WHITE=C('#dcd9cf'), GREEN=C('#31513a');
   const rough=new THREE.MeshLambertMaterial({vertexColors:true}), plain=new THREE.MeshLambertMaterial({vertexColors:true}), glassM=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0xffdf9f,emissiveIntensity:0,side:THREE.DoubleSide}), litM=new THREE.MeshLambertMaterial({color:0xe9e4d4,emissive:0xffd890,emissiveIntensity:0});
   nightHooks.push((n,k)=>{ glassM.emissiveIntensity=n*.5; litM.emissiveIntensity=k*2.2; pool.opacity=k*.55; glow.opacity=k*.9; for(const m of boards) m.emissiveIntensity=k*.35; }); const boards=[];
@@ -54,15 +54,9 @@ const gateWork=(()=>{ const segs=[], group=new THREE.Group(), parts=[], cycles=[
       { const r=w+4.75-1.8-1.3; B(G.p,r,2.1,.7,1.9,.72,.05,C('#37505f')); for(const a of [-.3,.3]) for(const b of [-.85,.85]) B(G.p,r+a,2.1+b,.04,.04,0,.72,BLACK); B(G.p,r,1.6,.45,.45,.1,.6,GREY); segs.push([...F.at(r,1.2),...F.at(r,3.0)]); } });
     for(const s of [-1,1]) for(let k=0;k<7;k++) cycles.push([...F.at(s*(w+1.1+k*.66),-1.55),Math.atan2(F.n[0],F.n[1])+(k%2?.12:-.1)]); }
   function leafBars(g,at,len,an,y0,h=1.85){ for(const y of [y0,y0+h*.55,y0+h-.34,y0+h-.14]) box(g,...at(len/2),len,.045,y,.045,an,IRON); const n=Math.max(2,Math.round(len/.14)); for(let k=0;k<=n;k++){ const q=len*k/n, e=k===0||k===n; box(g,...at(q),e?.05:.024,e?.05:.024,y0,h-.08,an,IRON); box(g,...at(q),.045,.03,y0+h-.1,.1,an,IRON); } }
-  /* ---- the round garden (photo 12) ---- */
+  /* ---- the lamp of the round garden (photo 12). The garden itself: js/explore/gardens.js ---- */
   const h1=HALL_WALLS.find(h=>h.garden);
-  if(h1){ const [cx,cz,R]=h1.garden; place(cx,cz,300,G=>{ const n=Math.round(R*6.283/.34); for(let i=0;i<n;i++){ const a=i/n*6.283; box(G.r,cx+Math.cos(a)*(R+.15),cz+Math.sin(a)*(R+.15),.2,.1,-.05,.2,a+Math.PI/2+.5,C('#a8735c')); }      // bricks on edge
-      box(G.r,cx-R+2.6,cz,.8,.8,0,.5,0,GREY); lamp(G,cx-R+2.6,cz,.5,3.1); segs.push([cx-R+2.2,cz-.4,cx-R+2.2,cz+.4],[cx-R+3,cz-.4,cx-R+3,cz+.4]); });
-    const put=(x,z,s,c)=>garden.push({x,z,y:s*.55,s,col:C(c)}), HEDGE=['#4f6a2c','#577333','#486127'], FLOWER=['#d8b429','#c9452f','#e0c9d2','#d9772b','#b93a63'];
-    for(let i=0;i<108;i++){ const a=i/108*6.283; if(Math.abs(a-Math.PI)<.11) continue; put(cx+Math.cos(a)*(R-.45),cz+Math.sin(a)*(R-.45),.40+.06*hash2(i,3),HEDGE[i%3]); }      // the hedge, open where the path goes in
-    for(let i=0;i<34;i++){ const a=i/34*6.283; put(cx+1.5+Math.cos(a)*3.1,cz+Math.sin(a)*3.1,.34,HEDGE[i%3]); } for(let i=0;i<30;i++){ const a=hash2(i,11)*6.283, r=3.9+hash2(i,12)*3.6; put(cx+1+Math.cos(a)*r,cz+Math.sin(a)*r,.24+.12*hash2(i,13),FLOWER[i%5]); }
-    for(const [x,z,s] of [[-3.5,-5.4,1.1],[-1.6,-6.2,.75],[2.4,6.1,1.0],[-4.4,4.6,.8],[5.2,-4.6,.85]]) put(cx+x,cz+z,s,'#5d7a31');
-    for(let i=0;i<20;i++){ const a=i/20*6.283, b=(i+1)/20*6.283; if(i===9||i===10) continue; segs.push([cx+Math.cos(a)*(R-.3),cz+Math.sin(a)*(R-.3),cx+Math.cos(b)*(R-.3),cz+Math.sin(b)*(R-.3)]); } }
+  if(h1){ const [cx,cz,R]=h1.garden; place(cx,cz,300,G=>{ box(G.r,cx-R+2.0,cz,.8,.8,0,.5,0,GREY); lamp(G,cx-R+2.0,cz,.5,3.1); segs.push([cx-R+1.6,cz-.4,cx-R+1.6,cz+.4],[cx-R+2.4,cz-.4,cx-R+2.4,cz+.4]); }); }
   /* ---- the canteen and the hall office (photos 12 and 13) ---- */
   for(const b of bInfo) if(b.skin===1){ const H=b.H, o=b.outer, top=H-.75; place(b.cx,b.cz,600,G=>{ o.forEach((p,i)=>{ const q=o[(i+1)%o.length], L=Math.hypot(q[0]-p[0],q[1]-p[1]); if(L<.3) return; const u=[(q[0]-p[0])/L,(q[1]-p[1])/L]; let n=[u[1],-u[0]]; if(pip((p[0]+q[0])/2+n[0]*.3,(p[1]+q[1])/2+n[1]*.3,o)) n=[-n[0],-n[1]]; const an=Math.atan2(u[1],u[0]);
       const B=(g,t,e,w,d,y,h,c)=>box(g,p[0]+u[0]*t+n[0]*e,p[1]+u[1]*t+n[1]*e,w,d,y,h,an,c), at=(t,e)=>[p[0]+u[0]*t+n[0]*e,p[1]+u[1]*t+n[1]*e]; B(G.r,L/2,-.06,L+.12,.3,top,.8,CREAM); segs.push([...p,...q]);
@@ -91,6 +85,6 @@ const gateWork=(()=>{ const segs=[], group=new THREE.Group(), parts=[], cycles=[
   { const pg=new THREE.PlaneGeometry(9,9); pg.rotateX(-Math.PI/2); const m=new THREE.InstancedMesh(pg,pool,lampAt.length), M=new THREE.Matrix4(); lampAt.forEach(([x,,z],i)=>m.setMatrixAt(i,M.makeTranslation(x,.24,z))); m.renderOrder=13; m.frustumCulled=false; group.add(m);
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(lampAt.flat(),3)); const q=new THREE.Points(g,glow); q.renderOrder=14; group.add(q); }
   scene.add(group);
-  return { segs, cycles, garden, placed, group, open:(x,z)=>opens.some(o=>x>o[0]&&x<o[1]&&z>o[2]&&z<o[3]), show(on){ group.visible=on; for(const m of hallWall.mapMeshes) m.visible=!on; },
+  return { segs, cycles, lamps:lampAt, placed, group, open:(x,z)=>opens.some(o=>x>o[0]&&x<o[1]&&z>o[2]&&z<o[3]), show(on){ group.visible=on; for(const m of hallWall.mapMeshes) m.visible=!on; },
     step(x,z){ for(const p of parts){ const v=Math.hypot(p.x-x,p.z-z)<p.far; for(const m of p.own) m.visible=v; } } };
 })();

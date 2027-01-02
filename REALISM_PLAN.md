@@ -12,7 +12,7 @@ One task at a time. Each task is done in the work chat, its report goes back to 
 | 2 | Ground: roads, paths, grass | Done | 43.6 fps at k 0.75 (before: 44.1, same within the noise). Without the 60 fps limit, k 1: 75.9 (before: 67.5), 18 views | Streets while walking: `js/explore/street.js`, looks in `js/explore/surfaces.js`, scans in `assets/` (2.0 MB). Test: `--views main,ground`, `--season monsoon`. Still under the 50 fps aim. Most of the frame is now buildings and walls: split them into tiles in Task 3 |
 | 3 | Walls and windows | Done | 46.0 fps at k 0.75 (before: 43.8). Without the 60 fps limit, k 1: 96.9 (before: 74.7), 18 views, charger in | Triangles per frame 1.79 million to 0.66 million: map meshes drawn in tiles (`js/explore/tiles.js`), lighter grass and far people. Blocks of Hall 1 with corridors: `js/explore/hall-blocks.js` (Halls 2 and 5 wait for photos). Other walls, glass and boundary walls: `js/explore/surfaces.js`. Test: `--views main,walls`. In normal play the graphics chip lowers its own speed, so fps stays under 50; compare versions only with the charger in |
 | 4 | Building details | Done | 46.4 fps at k 0.75 (before: 45.7). Without the 60 fps limit, k 1: 90.0 (before: 89.1, the same within the noise), 8 heavy views, 5 runs each, charger in | Small things on walls, corridors, balconies and roofs, with Wi-Fi points and LAN: `js/explore/lived.js`, walk mode only. Hall 1 door colours: `js/explore/hall-blocks.js`. Dustbins in the hall corridors and along the roads (Aman). At most 56,000 triangles and 35 draw calls more anywhere on the campus. Test: `--views main,walls`. Places and numbers are guesses: `reference/DOUBTS.md` 30 to 37 |
-| 5 | Trees and plants | Waiting | | |
+| 5 | Trees, plants and hall gardens | Done, waiting for Aman's corrections | 47.1 fps at k 0.75 (before: 44.1). Without the 60 fps limit, k 1: 92.0 (before: 90.7, the same within the noise), 15 views, charger in | Triangles per frame 681,000 to 498,000. Nine kinds of trees by place, two shapes each, and flat pictures of them in the distance: `js/explore/flora.js`. Gardens, flower beds and bougainvillea at Halls 1 to 5, 7 to 14 and Girls Halls 1 and 6: `js/explore/gardens.js`. Walk mode only, the map is the same pixel for pixel. Test: `--views main,garden`. Places of the gardens are guesses |
 | 6 | People | Waiting | | |
 | 7 | Camera and movement | Waiting | | |
 | 8 | Campus life and street details | Waiting | | |
@@ -65,7 +65,8 @@ Numbers in brackets are ideas from `make_it_realistic.txt`. "Ours" marks what th
 - **Ours:** clothes drying on hall balconies, chairs outside rooms, slippers by doors.
 - **Done when:** a hall looks lived in, and the skyline is no longer a flat line.
 
-### 5. Trees and plants (5, 25, 26, 28)
+### 5. Trees, plants and hall gardens (5, 25, 26, 28)
+- **From Aman (2027-01-01):** mango is the main tree inside halls, and safeda (tall, white trunk) is very common. Keep other kinds too. Every hall must have decorated gardens with many kinds of flowers, in front of the hall, inside its boundary, where nobody walks. Exact places get corrected later.
 - **Do:** better crowns and bark; light glowing through leaves; bushes and weeds along walls and fences; softer change from near to far trees.
 - **Ours:** the kinds seen on a north Indian campus (neem, ashoka, gulmohar, amaltas, peepal), to be checked against photos.
 - **From the photos (04):** crowns meet over the road. Ours stand apart and many are narrow cones. Pale yellow and bright red trees near Hall 1 look wrong in winter, and leaves near the camera turn into visible dots.

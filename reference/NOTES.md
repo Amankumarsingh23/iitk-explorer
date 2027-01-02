@@ -80,8 +80,13 @@ The photos are in `reference/photos/`. They stay on this laptop (git ignores the
 
 ## Trees (01 to 06)
 - Aman: roadside trees are there for beauty or shade. Inside halls they are mostly fruit trees, mainly mango, and lots of safeda (eucalyptus): tall, with white trunks.
+- Aman (2027-01-01): inside halls mango is the main tree, and safeda is very common. Other kinds grow too. Any place will do for now; he corrects them later.
+- Aman (2027-01-01): every hall has well kept, decorated gardens with many kinds of flowers, in front of the hall, inside its boundary, where nobody walks.
+- Seen in 12: a low clipped hedge round the garden with small saw-tooth edging at its foot, an inner hedge ring, big shrubs (one with yellow-green leaves, like a croton), a slim young tree and a lamp post.
 - Seen: crowns meet over the road and cover the sky, trunks lean and fork low, twigs hang down. Gulmohar has a wide flat crown, orange-red flowers and fallen petals under it.
-- In the game: trees stand apart, and narrow cone trees line the avenues. That is the biggest difference from photo 04.
+- In the game (walk mode, `js/explore/flora.js`): every tree keeps its place from the map and gets a kind by where it stands. Inside halls about half mango and a quarter safeda; along main roads rain tree, neem, peepal, some gulmohar and safeda, ashoka in short rows; elsewhere a mix, safeda in groups. Gulmohar and amaltas flower from April to June.
+- In the game (`js/explore/gardens.js`): the round garden of Hall 1 follows photo 12. Every other hall with a boundary wall, and Hall 14, has one front garden in one of five layouts. Most also have beds at the walls and inside the gate, and bougainvillea on the boundary wall. Flowers follow the season. Hedges are solid, flowers are not. No garden lies on a road, path, gate or doorway, or within 2.5 m of an open corridor.
+- Only photo 12 shows a real garden. All other places, sizes, colours and plants are guesses (see `DOUBTS.md`, 28 and 38 to 42).
 
 ## Ground by season
 - 01 (July): short bright green lawn. 02: dry, grey-brown grass with a few bits of litter.

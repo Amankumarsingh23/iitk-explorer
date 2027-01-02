@@ -25,7 +25,7 @@ Everything about the real campus that is still a guess in the game. Answer in an
 23. **Mess, canteen and covered walkways of Halls 1, 2 and 5**: are they the same maroon as the blocks? Now yes.
 25. **Hall office**: it is on the left of the canteen (Aman). Is there an open passage beside it to the corridor and the mess, as now? And where is the door of the mess?
 27. **Canteen of Hall 1**: the map makes it 27 m wide and about as high as two floors; on photos 12 and 13 it looks smaller. Is the map right? Now as on the map.
-28. **Round garden**: how big is it, and which flowers grow there? Now about 19 m across.
+28. **Round garden**: how big is it, and which flowers grow there? Now about 19 m across. The hedges, shrubs, young tree and lamp follow photo 12; the flowers and the earth path into it are guesses.
 29. **Stairs of the blocks**: where are they? The upper floors cannot be reached yet.
 26. **SIS rooms of the other gates**: they copy the one of Hall 1. Where does each really stand?
 
@@ -53,3 +53,10 @@ Everything about the real campus that is still a guess in the game. Answer in an
 35. **Coolers and fans**: do the halls have window coolers, and are the round things of photo 02 exhaust fans?
 36. **Notice boards and tube lights**: where do they hang at the academic entrances?
 37. **Dustbins**: what do the real ones look like? Now green and blue, in a steel frame beside the roads and standing with a lid in the corridors.
+
+## Trees and gardens
+38. **Front gardens of the other halls**: where are they, how big, and what shape? Now one per hall, on free ground between the gate and the blocks.
+39. **Hall 14**: where is its gate? Its garden is placed from the point of its boundary nearest to a road.
+40. **Kinds of trees on each road**: which roads have rain trees, neem, peepal, ashoka or safeda? Now mixed along all main roads.
+41. **Bougainvillea**: does it grow on the hall boundary walls? Now five plants a hall, none at Hall 14.
+42. **Flowers**: which ones grow in the halls in each season? Now marigold, petunia, dahlia, chrysanthemum, salvia and calendula in winter, few in summer, canna and hibiscus in the rains.

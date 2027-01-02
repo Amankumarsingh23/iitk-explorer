@@ -5,6 +5,7 @@
   python tools/views.py --out x --views hall1,cars   only some views
   python tools/views.py --out x --views ground       close looks at road edge, footpath, lawn, junction... (main,ground: all of them)
   python tools/views.py --out x --views walls        hall fronts, library glass, L20, boundary wall (main,walls: both)
+  python tools/views.py --out x --views garden       avenue canopy, mango, safeda, hall gardens (main,garden: both)
   python tools/views.py --out x --season monsoon     another season (winter, summer, monsoon, autumn)
   python tools/views.py --out x --quick              pictures only, about 20 s; fps is not reliable here
   python tools/views.py --out x --uncapped           no 60 fps limit: shows the real cost of a change (no pictures, sharpness held at 1)
@@ -93,8 +94,17 @@ WALLS = {                                                          # walls and w
     'gal2':     dict(at=(-356, 403.0), to=(-320, 402.5), pitch=-.04),           # inside its ground floor corridor, stands like photo 09
     'gal3':     dict(at=(-377, 403.0), to=(-340, 402.6), pitch=-.02),           # the path that leads into it
 }
+TREES = {                                                          # trees and hall gardens: --views garden
+    'canopy':   dict(at=(-586, 176.3), to=(-620, 172.5), pitch=.10),            # under the crowns of 62nd Street, stands like photo 04
+    'canopy6':  dict(at=(-392.9, 655), to=(-393.1, 610), pitch=.14, ride=True), # 6th Avenue, on the cycle
+    'mango':    dict(at=(-360.5, 422), to=(-369.3, 415.5), pitch=.12),            # a mango in Hall 1, close
+    'safeda':   dict(at=(-712, 668), to=(-745, 652), pitch=.20),                # a group of safeda
+    'garden1':  dict(at=(-357.3, 436.2), to=(-345, 433.6), pitch=-.03),         # Hall 1 round garden, stands like photo 12
+    'garden2':  dict(at=(-404, 312), to=(-414, 324), pitch=-.12),               # front garden of Hall 2
+    'garden5':  dict(at=(-584, 407.5), to=(-587, 395), pitch=-.12),               # front garden of Hall 5
+}
 MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
-MOOD_VIEWS = ['hall1', 'cycling', 'cars', 'corridor']
+MOOD_VIEWS = ['hall1', 'cycling', 'cars', 'corridor', 'canopy', 'garden1']
 
 CLOCK = '''(()=>{ const t0=Date.UTC(2027,0,1,3,30), n=()=>t0+performance.now(), D=Date; const F=function(...a){ return a.length?new D(...a):new D(n()); };
   F.prototype=D.prototype; F.UTC=D.UTC; F.parse=D.parse; F.now=n; window.Date=F; let s=7; Math.random=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; })();'''   # always 1 January 2027, 9 AM in Kanpur
@@ -121,7 +131,7 @@ def numbers(path):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='now'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--only', choices=['day', 'mood'])
     ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); ap.add_argument('--season', default=''); a = ap.parse_args()
-    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else VIEWS if v == 'main' else [v])] or list(VIEWS)
+    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else TREES if v == 'garden' else VIEWS if v == 'main' else [v])] or list(VIEWS)
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
         def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
@@ -148,12 +158,12 @@ def main():
         pg.evaluate("document.getElementById('goPlay').click()"); pg.wait_for_timeout(300)
         if a.only != 'mood':
             for v in pick:
-                if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
+                if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or TREES.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v)
         if a.only != 'day' and not a.uncapped:
             for m, (h, w) in MOODS.items():
                 pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w])
                 for v in MOOD_VIEWS:
-                    if v in pick: pg.evaluate(GO, VIEWS.get(v) or WALLS.get(v) or EXTRA[v]); shot(f'{v}-{m}', 1200, 1)
+                    if v in pick: pg.evaluate(GO, VIEWS.get(v) or WALLS.get(v) or TREES.get(v) or EXTRA[v]); shot(f'{v}-{m}', 1200, 1)
         b.close()
     (out / 'numbers.json').write_text(json.dumps(rows, indent=1)); day = [r for r in rows if '-' not in r['view'] and 'bright' in r]
     if day: print(f"day average: bright {sum(r['bright'] for r in day)/len(day):.3f}  fps {sum(r['fps'] for r in day)/len(day):.1f}  k {sum(r['k'] for r in day)/len(day):.2f}")

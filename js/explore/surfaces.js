@@ -23,7 +23,7 @@ function exPatch(mat,tag,colour,light=''){ if(!mat||mat.userData.exTag) return; 
   mat.onBeforeCompile=(sh,r)=>{ prev.call(mat,sh,r); Object.assign(sh.uniforms,{uEx:EX.uEx,tEx:{value:exNoise},uSkyT:skyU.top,uSkyH:skyU.hor},GT?GU:{},WT?{tPl:{value:WT.plaster},tCo:{value:WT.concrete}}:{});
     sh.vertexShader='varying vec3 vXw;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vXw=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader='varying vec3 vXw; uniform float uEx; uniform sampler2D tEx; uniform vec3 uSkyT,uSkyH;\n'+(GT?'uniform sampler2D tAs,tGr,tMap; uniform float uWet,uSea;\n':'')+(WT?'uniform sampler2D tPl,tCo;\n':'')+sh.fragmentShader
-      .replace('#include <color_fragment>','#include <color_fragment>\n float exGlass=0., exW=0.; vec3 exN=normalize((vec4(cross(dFdx(vViewPosition),dFdy(vViewPosition)),0.)*viewMatrix).xyz);\n if(uEx>.001){'+colour+'}')
+      .replace('#include <color_fragment>','#include <color_fragment>\n float exGlass=0., exW=0.; vec3 exN=normalize((vec4(cross(dFdx(vViewPosition),dFdy(vViewPosition)),0.)*viewMatrix).xyz);\n if(uEx>.001){'+colour+'\n diffuseColor.rgb=min(max(diffuseColor.rgb,0.),2.); }')      // the limit: in some runs a few ground pixels came out as millions, and at night the glow spread them over the screen
       .replace('#include <opaque_fragment>',light+'\n#include <opaque_fragment>'); };
   mat.customProgramCacheKey=()=>'ex-'+tag+key; mat.needsUpdate=true; }
 
