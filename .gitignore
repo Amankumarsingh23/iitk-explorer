@@ -1,3 +1,5 @@
 tools/shots/
 __pycache__/
 reference/photos/
+.wrangler/
+node_modules/

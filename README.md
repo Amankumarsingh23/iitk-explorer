@@ -6,6 +6,7 @@ Explore the IIT Kanpur campus on foot or by cycle, in your browser. Students wal
 | --- | --- |
 | W A S D, mouse | Move and look around |
 | Shift | Run, or pedal faster |
+| Space | A short boost on the cycle (ready again 8 seconds later) |
 | E | Get on or off your cycle |
 | F | Ring the bell |
 | V | Switch between seeing yourself and first person |
@@ -15,6 +16,28 @@ Explore the IIT Kanpur campus on foot or by cycle, in your browser. Students wal
 | Esc | Free the mouse |
 
 The explorer code is in `js/explore/`.
+
+## Playing with friends (trial)
+
+Up to 20 people can share one campus: press **Play with friends**, type a nickname and send the link. You see each other walk and cycle, and friends are blue dots on the small map.
+
+| Key | What it does |
+| --- | --- |
+| H | Wave |
+| 1 to 6 | Hi! · Come here · Follow me · Wait for me · Race? · Nice one! |
+| G | Go to a friend (press again for the next one) |
+| I | Copy the invite link |
+
+It needs a small server (`server/worker.js`), which GitHub Pages does not have, so on the live site the button stays hidden. Both commands need [Node.js](https://nodejs.org) and serve the game together with the rooms:
+
+```bash
+npx wrangler dev       # on your own laptop, no account: open http://localhost:8787 in two windows side by side
+npx wrangler deploy    # on the internet, with a free Cloudflare account: prints the address to send to friends
+```
+
+The number of milliseconds beside "2 here" is the time a message takes to the server and back. To test the speed of a laptop with 19 pretend friends, add `?fake=19` to the address (works without the server too).
+
+Students, autos and games are not shared: each laptop has its own. Only the nickname, the look and the place in the game are sent, and nothing is stored.
 
 ---
 
@@ -134,6 +157,7 @@ used from any other file.
 | `js/explore/mess.js` | The mess of every hall from the inside, and the canteens. |
 | `js/explore/hall-ways.js` | Where people walk inside the halls: block corridors, covered corridors, mess. |
 | `tools/hall_ways.py` | Finds and checks the ways that join corridors, messes and paths. |
+| `js/explore/friends.js` | Playing together: rooms, other players, names, waves and quick messages. Its server is `server/worker.js`. |
 | `js/explore/mess-life.js` | The people who eat there, and the meal times. |
 | `js/explore/guests.js` | Cats, monkeys, the kingfisher, and dogs hoping for food. |
 | `js/explore/small-life.js` | Butterflies, insects, nests, shoes, frogs, flood water and other small signs of life. |

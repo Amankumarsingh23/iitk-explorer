@@ -53,3 +53,29 @@ body.starting #mini,body.starting #dock,body.starting #hint{display:none}
 #start ul{list-style:none;margin:26px 0;padding:0;display:flex;flex-wrap:wrap;gap:12px 20px;font:400 14px Outfit,sans-serif}
 #start li kbd{margin-right:4px}
 @media (max-width:720px){ #quest{left:12px;top:12px} #found b{font-size:28px} }
+/* playing together */
+#start [hidden]{display:none!important}
+#goFriends{background:#2f7fd6;color:#fff} #goFriends:hover{background:#4a95e6}
+#crewForm{margin:6px 0 0}
+#crewForm>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 10px;align-items:center;margin-bottom:14px}
+#crewForm label{grid-column:1/-1;font:600 14px Outfit,sans-serif}
+#crewForm input{min-width:0;border:0;border-radius:12px;padding:13px 14px;font:500 16px Outfit,sans-serif;color:#1d2a24;background:#fbfaf6}
+#start #crewForm button,#crewWa{margin:0;padding:13px 18px;border-radius:12px;font:600 16px Outfit,sans-serif;background:rgba(255,255,255,.18);color:#fff;text-decoration:none}
+#start #crewForm button:hover,#crewWa:hover{background:rgba(255,255,255,.28)}
+#start #crewForm #crewGo{background:#2f7fd6} #start #crewForm #crewGo:hover{background:#4a95e6}
+#crewForm :disabled{opacity:.55;cursor:default}
+#start #crewMsg{margin:0;min-height:22px;font-size:15px}
+#crew{position:fixed;z-index:5;left:22px;top:76px;max-width:260px;display:none;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7);font:500 13px/1.35 Outfit,sans-serif;pointer-events:none}
+body.walking:not(.starting) #crew.on{display:block}
+#crew b{font-weight:600;font-size:15px} #crew em{font-style:normal;opacity:.85} #crew p{margin:2px 0 0;overflow-wrap:anywhere}
+#names{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+#names div{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;white-space:nowrap;will-change:transform}
+#names b{font:600 14px/1.2 Outfit,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
+#names span{padding:6px 11px;border-radius:12px;background:#fbfaf6;color:#1d2a24;font:600 15px/1.2 Outfit,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#names span:empty{display:none}
+#boost{position:fixed;z-index:5;left:50%;bottom:30px;transform:translateX(-50%);display:none;align-items:center;gap:10px;pointer-events:none;opacity:.6}
+body.walking:not(.starting):not(.touch) #boost.on{display:flex}
+#boost.full,#boost.go{opacity:1}
+#boost span{width:130px;height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}
+#boost i{display:block;height:100%;background:#fff;transform-origin:left} #boost.full i{background:#e9a21b} #boost.go i{background:#ff6a2b}
+@media (max-width:720px){ #crew{left:12px;top:64px} #crewForm>div{grid-template-columns:1fr 1fr} #crewForm input{grid-column:1/-1} }

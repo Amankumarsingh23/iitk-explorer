@@ -237,7 +237,7 @@ class Troop{ // many copies of one model, each with its own pose. lods: the mode
   cull(){ const M=this.m.instanceMatrix.array, c=camera.position, T=this.dist; for(const d of this.d) d.count=0; for(let i=0;i<this.m.count;i++){ const o=i*16; _ps.center.set(M[o+12],M[o+13]+.9,M[o+14]); if(M[o+13]<-9||!_fr.intersectsSphere(_ps)) continue;
       const D2=((M[o+12]-c.x)**2+(M[o+14]-c.z)**2)*peopleLod.k; let li=0; while(li<T.length&&D2>=T[li]) li++; const d=this.d[li], D=d.instanceMatrix.array, j=d.count++; for(let q=0;q<16;q++) D[j*16+q]=M[o+q]; for(const [a,b,s] of d.userData.da) for(let q=0;q<s;q++) b.array[j*s+q]=a.array[i*s+q]; }
     for(const d of this.d){ d.visible=d.count>0; if(d.count){ d.instanceMatrix.needsUpdate=true; for(const q of d.userData.da) q[1].needsUpdate=true; } } } }
-const _ps=new THREE.Sphere(new THREE.Vector3(),1.5);
+const _C=new THREE.Color(), _ps=new THREE.Sphere(new THREE.Vector3(),1.5);
 let streetBump=null;      // speed breakers lift the road a little (js/explore/signs.js)
 const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z)||hallBlocks&&hallBlocks.y(x,z); if(f) return f; const m=mess.y(x,z)||hallWays.y(x,z); if(m) return m; if(street){ const y=street.y(x,z); return (y||(surfAt(x,z)&4?.1:0))+(y&&streetBump?streetBump(x,z):0); } const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
 
@@ -245,11 +245,11 @@ const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z)||hallBlocks&&hallBlocks.
 const LINE_SPORT=[['hall',{hall:'Hall 1',jersey:true}],['hall',{hall:'Hall 2',jersey:false}],['hall',{hall:'Girls Hall 1',jersey:true,fem:1}],['cricket',{team:0,role:'bat'}],['cricket',{team:1}],['cricket',{team:0,role:'keep'}],['umpire',{}],['bball',{team:0}],['bball',{team:1}],['runner',{}],['runner',{fem:1}],['football',{team:0}],['football',{team:1,role:'keep'}],['hockey',{team:0}],['tennis',{}],['badminton',{}]];
 const crowdHooks=[];      // more life in walk mode (courts, sports, traffic, shops): each is called as hook(dt, you, on) once a frame
 const MESSN=isCoarse?28:80;      // so many people more, for the messes and canteens (js/explore/mess-life.js)
-const crowd=(()=>{ const MORE=80, more=[];      // more: others who have people to draw (players, runners, shopkeepers, drivers): each gives a list of {x,y,z,h,a,row,open,look,pose}
+const crowd=(()=>{ const MORE=100, PALS=20, more=[], wheels=[];      // more: others who have people to draw (players, runners, shopkeepers, drivers): each gives a list of {x,y,z,h,a,row,open,look,pose} · wheels: the same for cycles, at most PALS of them (js/explore/friends.js)
   const r=rng(2027), f=(a,b)=>a+(b-a)*r(), pick=a=>a[(r()*a.length)|0], NW=isCoarse?30:76, NC=isCoarse?10:28, NG=isCoarse?4:10, MAXP=NW+NC+NG*4+1, LAST=MAXP-1, R=150;
   const BK=['#1b1d22','#8c1f24','#1e3f7a','#20553a','#6d6f74','#b8641d'].map(C);
   const flatB=flatShade(bodyMat,'body'), flatC=flatShade(cycleMat,'cycle');
-  const lite=cycleOf(1), body=new Troop([bodyGeo,bodyOf(1),bodyOf(2)],[NEAR_D,MID_D],bodyMat,MAXP+10+MESSN+MORE,[['aB',4]],flatB), cyc=new Troop([cycleGeo,lite],[LITE_D],cycleMat,NC+1,[['aC1',3]],flatC), park=new Troop([cycleGeo,lite],[LITE_D],cycleMat,420,[['aC1',3]],flatC);
+  const lite=cycleOf(1), body=new Troop([bodyGeo,bodyOf(1),bodyOf(2)],[NEAR_D,MID_D],bodyMat,MAXP+10+MESSN+MORE,[['aB',4]],flatB), cyc=new Troop([cycleGeo,lite],[LITE_D],cycleMat,NC+1+PALS,[['aC1',3]],flatC), park=new Troop([cycleGeo,lite],[LITE_D],cycleMat,420,[['aC1',3]],flatC);
   // Who is who. Every walker, cyclist and group member owns one row of wardrobe.tex for as long as they are around: W[i] has row i, Y[i] row NW+i,
   // member j of G[i] row NW+NC+4*i+j, you the last crowd row, and the line-up the 16 rows after that. A copy that draws somebody only points to the row,
   // so it no longer matters which copy that is. A new person moves into a row only when its owner is sent to another place, out of sight.
@@ -289,7 +289,7 @@ const crowd=(()=>{ const MORE=80, more=[];      // more: others who have people 
     // the line-up: person i of the first sixteen, drawn in copy k
     cast(k,i,x,y,z,h,a,wheel,pose){ const key=curSeason()+Math.round(istParts(simMs).min/60)+(wxCur.rain>.3)+(line.sport?'s':''); if(line.key!==key){ line.key=key; for(let j=0;j<16;j++){ line[j]=line.sport?wardrobe.sport(9001+j*31,...LINE_SPORT[j]):wardrobe.person(9001+j*31,now()); wardrobe.write(MAXP+j,line[j]); } }      // dressed again when the season, the hour or the rain changes
       brolly=THREE.MathUtils.smoothstep(wxCur.rain,.12,.45); body.put(k,x,y,z,h,a,0,1,MAXP+i,wheel!=null?0:brolly,0,0,pose||0); if(wheel!=null) cyc.put(k,x,y,z,h,[a[0],wheel,.98-wardrobe.rideHip(line[i].legK),0],0); },
-    gait, more, line, lineSport(v){ line.sport=v; }, tris:()=>[body,cyc,park].map(t=>t.d.reduce((s,d)=>s+(d.visible?d.count*d.geometry.index.count/3:0),0)+(t.f.visible?t.f.count*t.f.geometry.index.count/3:0)), lods:()=>body.d.map(d=>[d.count,d.geometry.index.count/3]),
+    gait, more, wheels, line, lineSport(v){ line.sport=v; }, tris:()=>[body,cyc,park].map(t=>t.d.reduce((s,d)=>s+(d.visible?d.count*d.geometry.index.count/3:0),0)+(t.f.visible?t.f.count*t.f.geometry.index.count/3:0)), lods:()=>body.d.map(d=>[d.count,d.geometry.index.count/3]),
     castEnd(n,c){ body.show(n); cyc.show(c); park.show(0); sh.visible=false; },
     // for tools/people.py: everybody drawn in the last frame, with the look their copy points to (drawn) and the look they were born with (own)
     who(){ const o={}, B=body.at.aB.array; for(const [k,a] of this.seen||[]) o[a.row+'.'+a.gen]={drawn:wardrobe.sig(B[k*4]),own:a.sig}; return o; },
@@ -308,10 +308,11 @@ const crowd=(()=>{ const MORE=80, more=[];      // more: others who have people 
       for(let i=0;i<ng;i++){ const a=G[i], s=sample(a); if(a.kx!==a.pi+a.s){ if(a.kx!=null) a.who.forEach(q=>born(q,q.row,s.x,s.z)); a.kx=a.pi+a.s; a.ok=false; for(const sd of [1,-1]){ const o=(s.w/2+(s.foot?1.5:2.9))*sd, x=s.x+s.dz*o, z=s.z-s.dx*o; if(solid.clear(x,z,1.2)&&!(surfAt(x,z)&8)&&!gardens?.at(x,z)&&!(a.net.polys[a.pi].hall&&bInfo.some(b=>Math.abs(b.cx-x)<60&&Math.abs(b.cz-z)<60&&pip(x,z,b.outer)))){ a.x=x; a.z=z; a.ok=true; break; } } } if(!a.ok||Math.hypot(a.x-you.x,a.z-you.z)<1.3) continue;
         for(let j=0;j<a.n;j++){ const q=a.ph+j/a.n*6.2832+Math.sin(j*9+a.ph)*.25, rr=a.n>2?.72:.5, x=a.x+Math.sin(q)*rr, z=a.z+Math.cos(q)*rr, y=gndY(x,z); seen.push([n,a.who[j]]); body.put(n,x,y,z,q+Math.PI,[a.ph+j*2.1,0,0,.55+.45*Math.sin(j*5+a.ph)],0,1,a.who[j].row,brolly,lookAt(a.who[j],x,z,q+Math.PI,you,dt)); shade(x,y,z); n++; } }
       // you: always the last copy, which has your colours
-      if(you.show){ body.put(LAST,you.x,you.y,you.z,you.h,[you.ph,you.ride?1:0,you.amp,0],you.roll,1,LAST,mess.at(you.x,you.z)?0:brolly,0,mess.at(you.x,you.z)?mess.lampU.value*.8:0); for(let i=n;i<LAST;i++) body.put(i,0,-50,0,0,[0,0,0,0],0,0); shade(you.x,you.y,you.z,you.ride,you.h); n=MAXP; }
-      if(you.bike){ const b=you.bike; for(let i=c;i<NC;i++) cyc.put(i,0,-50,0,0,[0,0,0,0],0,0); cyc.put(NC,b.x,b.y,b.z,b.h,[you.ride?you.ph:b.ph||0,b.wh||0,0,0],b.roll); if(!you.ride) shade(b.x,b.y,b.z,1,b.h); c=NC+1; }
+      if(you.show){ body.put(LAST,you.x,you.y,you.z,you.h,[you.ph,you.ride?1:you.pose?4:0,you.amp,0],you.roll,1,LAST,mess.at(you.x,you.z)?0:brolly,0,mess.at(you.x,you.z)?mess.lampU.value*.8:0,you.ride?0:you.pose); for(let i=n;i<LAST;i++) body.put(i,0,-50,0,0,[0,0,0,0],0,0); shade(you.x,you.y,you.z,you.ride,you.h); n=MAXP; }
+      if(you.bike){ const b=you.bike; for(let i=c;i<NC;i++) cyc.put(i,0,-50,0,0,[0,0,0,0],0,0); cyc.put(NC,b.x,b.y,b.z,b.h,[you.ride?you.ph:b.ph||0,b.wh||0,you.ride?you.drop:0,0],b.roll); if(!you.ride) shade(b.x,b.y,b.z,1,b.h); c=NC+1;
+        for(const f of wheels) for(const w of f()){ if(c>NC+PALS) break; cyc.at.aC1.setXYZ(c,..._C.setHex(w.c).toArray()); cyc.put(c++,w.x,w.y,w.z,w.h,w.a,w.roll); if(w.parked) shade(w.x,w.y,w.z,1,w.h); } }
       // the guards at the gates nearby: extra copies after the crowd's own (js/explore/guards.js)
       { const gs=guards.near(you,dt).concat(messLife.near()); let k=0; const fill=()=>{ if(n<MAXP){ for(let i=n;i<MAXP;i++) body.put(i,0,-50,0,0,[0,0,0,0],0,0); n=MAXP; } }; if(gs.length){ fill(); for(const g of gs){ body.put(n++,g.x,g.y,g.z,g.h,[g.ph,g.mode??(g.sit?2:0),g.amp||0,g.w||0],0,1,g.row,g.sit||g.mode||g.st&&g.st!=='come'&&g.st!=='go'?0:brolly,g.look,g.st&&mess.at(g.x,g.z)?mess.lampU.value*.8:0); shade(g.x,g.y,g.z); } }
-        for(const f of more) for(const e of f(dt,you)){ if(k++>=MORE) break; fill(); body.put(n++,e.x,e.y,e.z,e.h,e.a,0,1,e.row,e.open?brolly:0,e.look||0,0,e.pose||0); if(!e.air) shade(e.x,e.y,e.z); } }
+        for(const f of more) for(const e of f(dt,you)){ if(k++>=MORE) break; fill(); body.put(n++,e.x,e.y,e.z,e.h,e.a,e.roll||0,1,e.row,e.open?brolly:0,e.look||0,0,e.pose||0); if(!e.air) shade(e.x,e.y,e.z,e.ride,e.h); } }
       body.show(n); cyc.show(c); park.cull(); sh.count=sn; sh.visible=sn>0; sh.instanceMatrix.needsUpdate=true; sh.material.opacity=.62-.25*nightN; flatB.opacity=flatC.opacity=LIT.cast*(1-nightN*.5); flatB.visible=flatC.visible=LIT.cast>.06; } };
 })();

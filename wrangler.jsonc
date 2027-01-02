@@ -1,0 +1,14 @@
+// Multiplayer trial: one Cloudflare Worker that serves the game's files and runs the friends' rooms (server/worker.js).
+//   npx wrangler dev       on your own laptop, no account needed: http://localhost:8787
+//   npx wrangler deploy    on the internet, needs a free Cloudflare account
+// The live site on GitHub Pages does not use this file.
+{
+  "name": "iitk-explorer",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-09-01",
+  "send_metrics": false,
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // The free plan only has Durable Objects of the SQLite kind. Nothing is stored in it.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

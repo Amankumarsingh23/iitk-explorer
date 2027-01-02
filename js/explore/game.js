@@ -1,8 +1,8 @@
 // Explorer: you. Moving on foot and by cycle, the camera behind you, places to find, and the start screen.
-// Keys: W A S D move, mouse look, Shift faster, E cycle, F bell, V first person, J places, Tab map, M sound, Esc mouse.
+// Keys: W A S D move, mouse look, Shift faster, Space boost on the cycle, E cycle, F bell, V first person, J places, Tab map, M sound, Esc mouse.
 /* ================= EXPLORER · PLAYER ================= */
-const RIDE_V=6.4, SPRINT_V=9.2;
-const you={x:0,y:0,z:0,h:0,ph:0,amp:0,roll:0,ride:false,show:false,sp:0,steer:0,cam:0,third:true,intro:false,mt:0,last:null,bike:null};
+const RIDE_V=8.3, SPRINT_V=11.7, BOOST_V=15.3, BOOST_T=2.5, BOOST_FILL=8;      // metres a second: 30, 42 and 55 km/h · a boost lasts 2.5 s and is ready again 8 s later
+const you={x:0,y:0,z:0,h:0,ph:0,amp:0,roll:0,legK:1.013,drop:0,pose:0,boost:1,zip:0,ride:false,show:false,sp:0,steer:0,cam:0,third:true,intro:false,mt:0,last:null,bike:null};
 try{ you.third=localStorage.getItem('iitk3d.first')!=='1'; }catch(e){}
 document.addEventListener('mousemove',()=>{ you.mt=performance.now(); });
 const yawOf=h=>h+Math.PI, $=id=>document.getElementById(id);
@@ -10,24 +10,26 @@ function placeBike(){ if(you.bike) return; you.bike={x:START[0]+.5,z:START[1]+2.
 function nearBike(){ const b=you.bike, d=b?Math.hypot(b.x-wk.x,b.z-wk.z):99, q=crowd.near(wk.x,wk.z,2.2); return q&&(d>=2.8||Math.hypot(q.x-wk.x,q.z-wk.z)<d)?q:d<2.8?b:null; }      // the nearest one
 function useBike(){ if(you.ride){ if(you.sp>3.5){ you.sp=3.4; return; } const b=you.bike, s=Math.cos(you.h), c=-Math.sin(you.h); Object.assign(b,{x:wk.x,z:wk.z,y:gndY(wk.x,wk.z),h:you.h,roll:.09,ph:.6}); you.ride=false; you.sp=0; [wk.x,wk.z]=solid.move(wk.x,wk.z,s*.85,c*.85); wk.vx=wk.vz=0; return; }
   const b=nearBike(); if(!b) return; if(b!==you.bike){ const c=b.c; crowd.swap(b,you.bike); crowd.cyc.at.aC1.setXYZ(crowd.NC,c.r,c.g,c.b); crowd.cyc.at.aC1.needsUpdate=true; you.bike={x:b.x,z:b.z,y:gndY(b.x,b.z),h:b.h,roll:b.roll,ph:b.ph,wh:0,c,own:b.own}; }      // the one you leave stays parked where it stands
-  you.h=b.h; [wk.x,wk.z]=solid.move(b.x,b.z,.001,0,.45); you.ride=true; you.sp=0; wk.yaw=wk.yaw+angDiff(wk.yaw,yawOf(you.h)); wk.vx=wk.vz=0; sound.tick(.5); if(!you.told){ you.told=1; showHint('W pedal · A D steer · S brake · Shift faster · F bell · E get off',7000); } }
+  you.h=b.h; [wk.x,wk.z]=solid.move(b.x,b.z,.001,0,.45); you.ride=true; you.sp=0; wk.yaw=wk.yaw+angDiff(wk.yaw,yawOf(you.h)); wk.vx=wk.vz=0; sound.tick(.5); if(!you.told){ you.told=1; showHint('W pedal · A D steer · S brake · Shift faster · Space boost · F bell · E get off',7000); } }
 
+function boost(){ if(!you.ride||you.zip>0||you.boost<1) return; you.zip=BOOST_T; you.boost=0; sound.tick(.6); }
+const boostBar=(()=>{ const box=$('boost'), bar=box.querySelector('i'); let was=''; return ()=>{ const k=you.zip>0?you.zip/BOOST_T:you.boost, s=you.ride+(k*50|0)+(you.zip>0); if(s===was) return; was=s; box.classList.toggle('on',you.ride); box.classList.toggle('full',you.boost>=1); box.classList.toggle('go',you.zip>0); bar.style.transform=`scaleX(${k.toFixed(2)})`; }; })();
 function stepPlayer(dt,now){ const k=you.intro?{}:wk.keys; placeBike();
   let fw=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)-wk.jy, st=(k.KeyD?1:0)-(k.KeyA?1:0)+wk.jx; const turn=(k.ArrowLeft?1:0)-(k.ArrowRight?1:0), run=k.ShiftLeft||k.ShiftRight||Math.hypot(wk.jx,wk.jy)>.92;
-  if(you.ride){ st=THREE.MathUtils.clamp(st-turn,-1,1); const top=run?SPRINT_V:RIDE_V;
-    if(fw>.05) you.sp+=(top*fw-you.sp)*(1-Math.exp(-dt*(you.sp<top*fw?.75:.5))); else if(fw<-.05) you.sp=you.sp>.3?Math.max(0,you.sp-dt*7):Math.max(-1.1,you.sp-dt*2); else you.sp*=Math.exp(-dt*.28);
+  if(you.ride){ st=THREE.MathUtils.clamp(st-turn,-1,1); if(you.zip>0){ you.zip=Math.max(0,you.zip-dt); if(fw<-.05) you.zip=0; else fw=1; } else you.boost=Math.min(1,you.boost+dt/BOOST_FILL); const top=you.zip>0?BOOST_V:run?SPRINT_V:RIDE_V;
+    if(fw>.05) you.sp+=(top*fw-you.sp)*(1-Math.exp(-dt*(you.sp<top*fw?(you.zip>0?1.8:1.25):.5))); else if(fw<-.05) you.sp=you.sp>.3?Math.max(0,you.sp-dt*9):Math.max(-1.1,you.sp-dt*2); else you.sp*=Math.exp(-dt*.28);
     if(Math.abs(you.sp)<.05&&Math.abs(fw)<.05) you.sp=0;
-    you.steer+=(st-you.steer)*Math.min(1,dt*5); const v=you.sp, dh=-you.steer*1.9*THREE.MathUtils.clamp(v/2.2,-1,1)/(1+Math.abs(v)*.10)*dt; you.h+=dh; wk.yaw+=dh;
+    you.steer+=(st-you.steer)*Math.min(1,dt*5); const v=you.sp, dh=-you.steer*1.9*THREE.MathUtils.clamp(v/2.2,-1,1)/(1+Math.abs(v)*.07)*dt; you.h+=dh; wk.yaw+=dh;
     if(now-you.mt>1400&&Math.abs(v)>1) wk.yaw+=angDiff(wk.yaw,yawOf(you.h))*Math.min(1,dt*1.5);                // camera settles behind you
     const ox=wk.x,oz=wk.z; if(v) [wk.x,wk.z]=solid.move(ox,oz,Math.sin(you.h)*v*dt,Math.cos(you.h)*v*dt,.42); const went=Math.hypot(wk.x-ox,wk.z-oz); if(Math.abs(v)>.6&&went<Math.abs(v)*dt*.55){ if(v>3) sound.bump(); you.sp*=Math.exp(-dt*14); }
-    const b=you.bike; b.wh+=Math.sign(v)*went/.335; if(fw>.05) you.ph+=went*(v>7?.85:1.1)+(v<.4?dt*2:0); else if(v>1.5){ you.tk=(you.tk||0)+went; if(you.tk>.42){ you.tk=0; sound.tick(.10); } }
-    you.roll+=(THREE.MathUtils.clamp(you.steer*Math.abs(v)*.045,-.33,.33)-you.roll)*Math.min(1,dt*6); you.amp=0; sound.rush=Math.abs(v)/SPRINT_V; b.x=wk.x;b.z=wk.z;b.h=you.h;b.roll=you.roll; wk.vx=wk.vz=0; }
-  else { wk.yaw+=turn*dt*1.8; sound.rush=0; const mag=Math.min(1,Math.hypot(fw,st)), sp=(run?RUN_V:WALK_V)*(mag>.05?mag:0), a=Math.atan2(st,fw), fx=-Math.sin(wk.yaw), fz=-Math.cos(wk.yaw), mx=(fx*Math.cos(a)-fz*Math.sin(a))*sp, mz=(fz*Math.cos(a)+fx*Math.sin(a))*sp;
+    const b=you.bike; b.wh+=Math.sign(v)*went/.335; if(fw>.05) you.ph+=Math.min(went*1.1,dt*9.5)+(v<.4?dt*2:0); else if(v>1.5){ you.tk=(you.tk||0)+went; if(you.tk>.42){ you.tk=0; sound.tick(.10); } }
+    you.roll+=(THREE.MathUtils.clamp(you.steer*Math.abs(v)*.045,-.33,.33)-you.roll)*Math.min(1,dt*6); you.amp=0; sound.rush=Math.min(1.2,Math.abs(v)/SPRINT_V); b.x=wk.x;b.z=wk.z;b.h=you.h;b.roll=you.roll; wk.vx=wk.vz=0; }
+  else { you.zip=0; you.boost=Math.min(1,you.boost+dt/BOOST_FILL); wk.yaw+=turn*dt*1.8; sound.rush=0; const mag=Math.min(1,Math.hypot(fw,st)), sp=(run?RUN_V:WALK_V)*(mag>.05?mag:0), a=Math.atan2(st,fw), fx=-Math.sin(wk.yaw), fz=-Math.cos(wk.yaw), mx=(fx*Math.cos(a)-fz*Math.sin(a))*sp, mz=(fz*Math.cos(a)+fx*Math.sin(a))*sp;
     const q=1-Math.exp(-dt*(mag>.05?9:12)); wk.vx+=(mx-wk.vx)*q; wk.vz+=(mz-wk.vz)*q; const ox=wk.x,oz=wk.z; if(Math.hypot(wk.vx,wk.vz)>.02) [wk.x,wk.z]=solid.move(ox,oz,wk.vx*dt,wk.vz*dt);
     const went=Math.hypot(wk.x-ox,wk.z-oz), v=went/Math.max(dt,.001), b0=you.ph; if(v>.25) you.h+=angDiff(you.h,Math.atan2(wk.vx,wk.vz))*Math.min(1,dt*9);
-    const gt=crowd.gait(v,1.013); you.ph+=went*6.2832/gt.D; if(Math.floor(you.ph/Math.PI)>Math.floor(b0/Math.PI)) sound.footstep(run,surfAt(wk.x,wk.z)!==0);      // one sound per foot, and a step as long as the legs really take (js/explore/people.js)
+    const gt=crowd.gait(v,you.legK); you.ph+=went*6.2832/gt.D; if(Math.floor(you.ph/Math.PI)>Math.floor(b0/Math.PI)) sound.footstep(run,surfAt(wk.x,wk.z)!==0);      // one sound per foot, and a step as long as the legs really take (js/explore/people.js)
     you.amp+=(gt.amp-you.amp)*Math.min(1,dt*8); you.roll*=Math.exp(-dt*8); }
-  const gy=gndY(wk.x,wk.z); you.gy=(you.gy??gy)+(gy-(you.gy??gy))*Math.min(1,dt*12); you.x=wk.x; you.z=wk.z; you.y=you.gy; if(you.ride) you.bike.y=you.y;
+  boostBar(); const gy=gndY(wk.x,wk.z); you.gy=(you.gy??gy)+(gy-(you.gy??gy))*Math.min(1,dt*12); you.x=wk.x; you.z=wk.z; you.y=you.gy; if(you.ride) you.bike.y=you.y;
   // --- camera: on your shoulder, pulled in when a wall is in the way
   const want=you.third?(you.ride?4.7+Math.abs(you.sp)*.12:3.5):0, cp=Math.cos(wk.pitch), dx=Math.sin(wk.yaw)*cp, dz=Math.cos(wk.yaw)*cp, dy=-Math.sin(wk.pitch); const rx=Math.cos(wk.yaw)*(you.ride?.0:.42), rz=-Math.sin(wk.yaw)*(you.ride?.0:.42);
   let d=want; for(let t=.5;t<want+.2;t+=.2) if(solid.wall(wk.x+rx*Math.min(1,t)+dx*t,wk.z+rz*Math.min(1,t)+dz*t,.16)){ d=Math.max(.4,t-.35); break; }
@@ -57,10 +59,10 @@ const places=(()=>{ const WANT=[/^Hall 1$/,/^Tutorial Block$/,/^Old Lecture Hall
 /* ---- keys ---- */
 function toMap(){ if(you.ride) { you.sp=0; } you.last={x:wk.x,z:wk.z,yaw:wk.yaw}; places.open(false); exitWalk(); you.mapT=controls.target.clone(); }
 addEventListener('keydown',e=>{ const typing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName); if(typing) return;
-  if(you.intro){ if(e.code==='Enter'||e.code==='Space'){ e.preventDefault(); beginPlay(); } return; }
+  if(you.intro){ if(e.target.closest?.('#crewForm,#goFriends')) return; if(e.code==='Enter'||e.code==='Space'){ e.preventDefault(); beginPlay(); } return; }
   if(e.code==='Tab'&&!document.body.classList.contains('dir')){ e.preventDefault(); if(e.repeat) return; if(wk.on) toMap(); else enterWalk(); return; }
   if(!wk.on||e.repeat||wk.trans) return;
-  if(e.code==='KeyE') useBike(); else if(e.code==='KeyF'&&you.ride){ sound.bell(); crowd.bell(wk.x,wk.z,you.h); } else if(e.code==='KeyJ') places.open();
+  if(e.code==='KeyE') useBike(); else if(e.code==='Space') boost(); else if(e.code==='KeyF'&&you.ride){ sound.bell(); crowd.bell(wk.x,wk.z,you.h); } else if(e.code==='KeyJ') places.open();
   else if(e.code==='KeyV'){ you.third=!you.third; try{ localStorage.setItem('iitk3d.first',you.third?'0':'1'); }catch(_){} }
   else if(e.code==='Escape'&&places.isOpen()) places.open(false); });
 /* ---- start screen ---- */
