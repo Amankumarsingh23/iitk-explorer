@@ -238,7 +238,8 @@ class Troop{ // many copies of one model, each with its own pose. lods: the mode
       const D2=((M[o+12]-c.x)**2+(M[o+14]-c.z)**2)*peopleLod.k; let li=0; while(li<T.length&&D2>=T[li]) li++; const d=this.d[li], D=d.instanceMatrix.array, j=d.count++; for(let q=0;q<16;q++) D[j*16+q]=M[o+q]; for(const [a,b,s] of d.userData.da) for(let q=0;q<s;q++) b.array[j*s+q]=a.array[i*s+q]; }
     for(const d of this.d){ d.visible=d.count>0; if(d.count){ d.instanceMatrix.needsUpdate=true; for(const q of d.userData.da) q[1].needsUpdate=true; } } } }
 const _ps=new THREE.Sphere(new THREE.Vector3(),1.5);
-const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z)||hallBlocks&&hallBlocks.y(x,z); if(f) return f; if(street){ const y=street.y(x,z); return y||(surfAt(x,z)&4?.1:0); } const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
+let streetBump=null;      // speed breakers lift the road a little (js/explore/signs.js)
+const gndY=(x,z)=>{ const f=corridors&&corridors.y(x,z)||hallBlocks&&hallBlocks.y(x,z); if(f) return f; if(street){ const y=street.y(x,z); return (y||(surfAt(x,z)&4?.1:0))+(y&&streetBump?streetBump(x,z):0); } const s=surfAt(x,z); return s&8?.2:s&4?.13:0; };     // roads and paths are drawn slightly raised
 
 // the sixteen sport outfits of the line-up (?people=1, key O)
 const LINE_SPORT=[['hall',{hall:'Hall 1',jersey:true}],['hall',{hall:'Hall 2',jersey:false}],['hall',{hall:'Girls Hall 1',jersey:true,fem:1}],['cricket',{team:0,role:'bat'}],['cricket',{team:1}],['cricket',{team:0,role:'keep'}],['umpire',{}],['bball',{team:0}],['bball',{team:1}],['runner',{}],['runner',{fem:1}],['football',{team:0}],['football',{team:1,role:'keep'}],['hockey',{team:0}],['tennis',{}],['badminton',{}]];
