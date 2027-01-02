@@ -130,6 +130,16 @@ PEOPLE = {                                                         # students cl
     'guard2':    dict(at=(-406.9, 304.6), to=(-404.4, 303.7), pitch=-.08, first=True),                 # Hall 2, at the window of the guard room
     'lampnight': dict(at=(-387.2, 462), to=(-385.2, 440), pitch=-.04, hour=20.5, cast=[['w', 0, 5, -.5, -1, 0, .9], ['w', 1, 9, .8, 1, 0, 2.6], ['w', 2, 13, 0, -1, 0, 4.1], ['y', 0, 16, 1.5, -1, 0, .6]]),
 }
+SPORT = {                                                          # games, shops and traffic: --views sport
+    'cricket1': dict(at=(-240, 348), to=(-222, 362), pitch=-.10, hour=17.6),                 # cricket on the Hall 1 court
+    'volley':   dict(at=(-499, 221), to=(-485, 230), pitch=-.08, hour=17.6),                 # a hall volleyball court
+    'stadium':  dict(at=(-143, 470), to=(-110, 474), pitch=-.06, hour=17.6),                 # the stadium from the track
+    'bball':    dict(at=(-189, 513), to=(-172, 528), pitch=-.08, hour=17.6),                 # a stadium basketball court
+    'mtmarket': dict(at=(-404, 136), to=(-417, 129), pitch=-.04, hour=17.6),
+    'shake':    dict(at=(-198, 453), to=(-213, 449), pitch=-.04, hour=17.6),                 # Gupta Shake
+    'canteen':  dict(at=(-353, 436.5), to=(-338, 434), pitch=-.03, hour=17.6),               # the Hall 1 canteen
+    'mainroad': dict(at=(-196.6, 585), to=(-196.2, 540), pitch=-.05, hour=17.6),             # a main road with traffic
+}
 MOODS = {'sunset': (17.35, 'clear'), 'fog': (8, 'fog'), 'rain': (11, 'rain'), 'night': (20.5, 'clear')}
 MOOD_VIEWS = ['hall1', 'cycling', 'cars', 'corridor', 'canopy', 'garden1']
 
@@ -164,7 +174,7 @@ def numbers(path):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default='now'); ap.add_argument('--root', default=str(HERE.parent)); ap.add_argument('--only', choices=['day', 'mood'])
     ap.add_argument('--views', default=''); ap.add_argument('--uncapped', action='store_true'); ap.add_argument('--secs', type=float, default=2); ap.add_argument('--quick', action='store_true'); ap.add_argument('--season', default=''); ap.add_argument('--browser', default=''); ap.add_argument('--three', default=''); ap.add_argument('--frames', type=int, default=0); a = ap.parse_args()
-    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else TREES if v == 'garden' else PEOPLE if v == 'people' else ANIMALS if v == 'animals' else VIEWS if v == 'main' else [v])] or list(VIEWS)
+    out = HERE / 'shots' / a.out; out.mkdir(parents=True, exist_ok=True); pick = [w for v in a.views.split(',') if v for w in (GROUND if v == 'ground' else WALLS if v == 'walls' else TREES if v == 'garden' else SPORT if v == 'sport' else PEOPLE if v == 'people' else ANIMALS if v == 'animals' else VIEWS if v == 'main' else [v])] or list(VIEWS)
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *q): pass
         def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
@@ -193,7 +203,7 @@ def main():
         if a.only != 'mood':
             for v in pick:
                 if v in ANIMALS: pg.evaluate(GO, ANIMALS[v]); pg.wait_for_timeout(1200); pg.evaluate(PIN, ANIMALS[v]); shot(v, int(ANIMALS[v].get('wait', 1.2) * 1000)); pg.evaluate(PIN, {}); continue
-                if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or TREES.get(v) or PEOPLE.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v); q.get('hour') and pg.evaluate('__api.setTime(9)')
+                if (q := VIEWS.get(v) or GROUND.get(v) or WALLS.get(v) or TREES.get(v) or PEOPLE.get(v) or SPORT.get(v) or EXTRA.get(v)): pg.evaluate(GO, q); shot(v); q.get('hour') and pg.evaluate('__api.setTime(9)')
         if a.only != 'day' and not a.uncapped:
             for m, (h, w) in MOODS.items():
                 pg.evaluate('([h,w])=>{ __api.setTime(h); __api.setWeather(w); }', [h, w])
